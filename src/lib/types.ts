@@ -84,6 +84,18 @@ export interface Song {
   stemNotes?: { other?: NoteEvent[]; bass?: NoteEvent[] };
   lyrics?: Lyrics & { fromVocals?: boolean };
   stems?: StemInfo;
+  /** How you play it (v3). */
+  tuning?: string; // id from music/tunings
+  transpose?: number; // semitones, −6…6
+  chartOnly?: boolean; // transpose the chart but leave the audio alone
+}
+
+export interface Setlist {
+  id: string;
+  name: string;
+  createdAt: number;
+  songIds: string[];
+  slotMinutes: number;
 }
 
 export interface Bar {

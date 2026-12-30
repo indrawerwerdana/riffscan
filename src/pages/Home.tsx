@@ -6,7 +6,8 @@ import { scanBlob, titleFromFile } from '../lib/scan';
 import { useSettings } from '../lib/store/settings';
 import { useLibrary } from '../lib/store/library';
 import { navigate } from '../router';
-import { SongCard } from './Library';
+import { SongCard } from '../components/SongCard';
+import { useSetlists } from '../lib/store/setlists';
 import type { Song } from '../lib/types';
 
 type Mode = 'file' | 'link' | 'mic' | 'tab';
@@ -19,6 +20,7 @@ export function Home() {
   const [error, setError] = useState('');
   const lib = useLibrary();
   const settings = useSettings();
+  const { active } = useSetlists();
 
   const scan = async (blob: Blob, title: string, source: Song['source']) => {
     setError('');
@@ -34,17 +36,15 @@ export function Home() {
 
   return (
     <>
-      <p className="muted" style={{ margin: 0 }}>Chords · tabs · drums · lyrics · tuner</p>
       <h1 className="hero-title">What do you want to play today?</h1>
-      <p className="hero-sub">Drop in a song and get the key, tempo, live chords, guitar and bass tabs, a drum grid and synced lyrics. Everything runs in your browser.</p>
+      <p className="hero-sub">Drop in a song to see its chords, tabs, structure, guitar tone and mix. The scan runs on your device.</p>
 
       <div className="grid">
         <section className="card span-8" aria-labelledby="scan-t">
           <div className="card-head" style={{ flexWrap: 'wrap' }}>
-            <span className="card-icon"><Icon name="spark" /></span>
             <h2 className="card-title" id="scan-t">Scan a song</h2>
             <div className="tools seg" role="tablist" aria-label="Source">
-              {([['file', 'Upload'], ['link', 'Paste a link'], ['mic', 'Record'], ['tab', 'Capture a tab']] as [Mode, string][]).map(([m, l]) => (
+              {([['file', 'Upload'], ['link', 'Paste a link'], ['mic', 'Record'], ['tab', 'Capture a tab']] as [Mode, string][]).filter(([m]) => m !== 'tab' || canCaptureTab()).map(([m, l]) => (
                 <button key={m} type="button" role="tab" aria-selected={mode === m} aria-pressed={mode === m} onClick={() => !busy && setMode(m)}>{l}</button>
               ))}
             </div>
@@ -63,24 +63,23 @@ export function Home() {
           {error && <p className="error" role="alert">{error}</p>}
         </section>
 
-        <section className="card lavender span-4" aria-labelledby="how-t">
+        <section className="card span-4" aria-labelledby="how-t">
           <div className="card-head">
-            <span className="card-icon"><Icon name="info" /></span>
             <h2 className="card-title" id="how-t">What you get</h2>
           </div>
           <div className="steps" style={{ fontSize: 14 }}>
             {[
-              ['Key, tempo & capo tip', 'Instant'],
-              ['Live chords + diagrams', 'Instant'],
-              ['Chord grid & song parts', 'Instant'],
-              ['Drum grid (beta)', 'Instant'],
-              ['Guitar & bass tabs', 'AI · ~1 min'],
-              ['Separate vocals, drums, bass', 'AI · optional'],
-              ['Synced lyrics', settings.groqKey ? 'Groq · ~10 s' : 'AI · a few min'],
+              ['Key, tempo and live chords', 'Seconds'],
+              ['Song form and drum grid', 'Seconds'],
+              ['Guitar tone and pedal chain', 'Seconds'],
+              ['Mix and master readings', 'Seconds'],
+              ['Guitar and bass tabs', 'About 1 min'],
+              ['Vocals, drums and bass split', 'Optional'],
+              ['Synced lyrics', settings.groqKey ? 'About 10 s' : 'A few min'],
             ].map(([a, b]) => (
-              <div key={a} className="row" style={{ justifyContent: 'space-between' }}>
-                <span><Icon name="check" size={14} /> {a}</span>
-                <span className="chip">{b}</span>
+              <div key={a} className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+                <span className="row" style={{ gap: 10, flexWrap: 'nowrap' }}><Icon name="check" size={16} /> {a}</span>
+                <span className="muted" style={{ whiteSpace: 'nowrap' }}>{b}</span>
               </div>
             ))}
           </div>
@@ -94,11 +93,11 @@ export function Home() {
         <section className="span-12" aria-labelledby="recent-t" style={{ marginTop: 12 }}>
           <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
             <h2 id="recent-t" style={{ fontWeight: 400, fontSize: 22, margin: 0 }}>Recent scans</h2>
-            <a className="pill sm" href="#/library">See all <Icon name="arrowRight" size={14} /></a>
+            <a className="pill sm" href="#/library">Open songbook</a>
           </div>
           {lib && lib.length ? (
             <div className="lib-grid">
-              {lib.slice(0, 4).map((s) => <SongCard key={s.id} song={s} />)}
+              {lib.slice(0, 4).map((s) => <SongCard key={s.id} song={s} inSet={!!active?.songIds.includes(s.id)} />)}
             </div>
           ) : (
             <div className="card empty">{lib ? 'Your scanned songs will show up here.' : 'Loading…'}</div>
@@ -121,7 +120,7 @@ function Progress({ p, label }: { p: number; label: string }) {
       <div className="steps" style={{ marginTop: 6 }}>
         {STEPS.map((s, i) => (
           <div key={s} className={`step ${i < idx ? 'done' : i === idx ? 'run' : ''}`}>
-            <span className="ic">{i < idx ? <Icon name="check" size={13} /> : i + 1}</span>
+            <span className="ic-dot">{i < idx ? <Icon name="check" size={13} /> : i + 1}</span>
             <span>{s}</span>
             <span />
           </div>
@@ -149,7 +148,7 @@ function UploadPane({ onFile }: { onFile: (f: File) => void }) {
         if (f) onFile(f);
       }}
     >
-      <span className="icon-btn lg lime" aria-hidden="true"><Icon name="upload" size={22} /></span>
+      <span className="icon-btn lg accent" aria-hidden="true"><Icon name="upload" size={22} /></span>
       <div style={{ fontSize: 18 }}>Drop a song here</div>
       <div className="note">MP3, WAV, M4A, FLAC, OGG or a video file · up to 15 minutes</div>
       <input ref={input} id="file" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" className="sr-only" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
@@ -196,7 +195,7 @@ function useRecorder(onError: (s: string) => void) {
 function RecordControls({ r, onDone, startLabel, kind }: { r: ReturnType<typeof useRecorder>; onDone: (b: Blob) => void; startLabel: string; kind: 'mic' | 'tab' }) {
   if (!r.rec) {
     return (
-      <button type="button" className="pill lime" onClick={() => r.start(kind)} disabled={kind === 'tab' && !canCaptureTab()}>
+      <button type="button" className="pill accent" onClick={() => r.start(kind)} disabled={kind === 'tab' && !canCaptureTab()}>
         <Icon name={kind === 'mic' ? 'mic' : 'tab'} /> {startLabel}
       </button>
     );
@@ -204,14 +203,14 @@ function RecordControls({ r, onDone, startLabel, kind }: { r: ReturnType<typeof 
   return (
     <div className="steps">
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span className="chip dark"><span className="dot" style={{ color: '#E3F27A' }} /> Recording {fmtTime(r.secs)}</span>
-        <span className="note">{r.level < 0.02 ? 'No sound yet — press play' : 'Hearing audio'}</span>
+        <span className="chip dark"><span className="dot" style={{ color: '#e5484d' }} /> Recording {fmtTime(r.secs)}</span>
+        <span className="note">{r.level < 0.02 ? 'No sound yet. Press play' : 'Hearing audio'}</span>
       </div>
       <div className="meter" aria-hidden="true"><i style={{ width: `${r.level * 100}%` }} /></div>
       <div className="row">
         <button
           type="button"
-          className="pill is-on"
+          className="pill light"
           disabled={r.secs < 3}
           onClick={async () => {
             const b = await r.stop();
@@ -274,7 +273,7 @@ function LinkPane({ onDone, onError }: { onDone: (b: Blob, title: string, info: 
       >
         <label htmlFor="link" className="sr-only">Song link</label>
         <input id="link" className="input" style={{ flex: '1 1 280px' }} placeholder="https://youtube.com/watch?v=…  or  open.spotify.com/track/…" value={url} onChange={(e) => setUrl(e.target.value)} />
-        <button className="pill lime" type="submit"><Icon name="link" /> Load</button>
+        <button className="pill accent" type="submit"><Icon name="link" /> Load</button>
       </form>
       {info && (
         <>
@@ -291,7 +290,7 @@ function LinkPane({ onDone, onError }: { onDone: (b: Blob, title: string, info: 
           {info.platform === 'Spotify' && <p className="note">Spotify embeds play a 30-second preview unless you're logged in to Spotify in this browser.</p>}
           {!canCaptureTab() && <p className="error">Scanning a link needs Chrome or Edge on a computer. You can still upload a file or record with the mic.</p>}
           <RecordControls r={r} onDone={(b) => onDone(b, title, info)} startLabel="Start scanning" kind="tab" />
-          <p className="note">Riffscan never downloads from these platforms — it listens while the official player plays. For personal practice only.</p>
+          <p className="note">Riffscan never downloads from these platforms. It listens while the official player plays. For personal practice only.</p>
         </>
       )}
     </div>

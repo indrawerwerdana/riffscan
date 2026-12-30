@@ -1,6 +1,6 @@
-# Riffscan — scan any song into chords, tabs, drums and lyrics
+# Riffscan — scan a song, learn it, get its sound
 
-Riffscan is a web app for musicians. Give it a song and it shows you how to play it: the key, tempo, live chords that follow the music, chord diagrams for guitar, ukulele and piano, guitar and bass tabs, a drum grid, synced lyrics with the chords above the words, and a tuner.
+Riffscan is a web app for musicians. Give it a song and it shows you how to play it (chords, tabs, drums, lyrics, structure), how it was made (guitar tone, pedal chain, mix and master readings) and which gear gets you there. It also has a 3D pedalboard you can play through, a tuner, play-along scoring, setlists and a stage mode.
 
 It runs **in the browser**, so it can be hosted for free on GitHub Pages. You don't need a server, and nobody needs Claude to use it.
 
@@ -10,25 +10,31 @@ It runs **in the browser**, so it can be hosted for free on GitHub Pages. You do
 
 ## Features
 
-| Area | What it does | Engine |
+| Area | What it does | Runs on |
 | --- | --- | --- |
-| Scan | Upload a file, paste a YouTube / Spotify / SoundCloud / Apple Music link, record with the mic, or capture a browser tab | — |
-| Song DNA | Key, tempo (BPM), tuning offset, capo suggestion, most-used chords | Riffscan DSP (on device) |
-| Live chords | Big "now / next" chord, beat counter, chord timeline you can click | Riffscan DSP |
-| Richer chords (v2) | Major, minor, 7, maj7, m7, sus2, sus4, dim, aug and slash chords (D/F#, G/B…), plus a **Simple** toggle that turns everything back into easy triads | Riffscan DSP |
-| Chord shapes | Guitar (open, barre and searched voicings for any chord, including slash chords), ukulele, piano; follows transpose and capo | built in |
-| **Instrument separation (v2)** | Splits the song into **vocals, drums, bass and other**, with mute / solo / volume for each part (play along with the guitar muted, solo the bass…). Stems can be exported as MP3 | **Demucs v4 (HTDemucs)** via demucs-js + ONNX Runtime Web, on device (WebGPU) |
-| Stem-powered re-analysis (v2) | After separation, chords are re-read without vocals and drums, the drum grid comes from the drum stem, tabs come from the bass and "other" stems, and lyrics are transcribed from the isolated vocals | all of the above |
-| Song parts | Splits the song into parts (Intro, Part A, Part B…) and lets you loop one | Riffscan DSP |
-| Chord grid | Bar-by-bar chord chart | Riffscan DSP |
-| Guitar & bass tabs | Notes turned into fret positions, bar by bar | Spotify **Basic Pitch** (open source, on device) |
-| Drums (beta) | 16-step kick / snare / hi-hat grid for each bar | Riffscan DSP |
-| Lyrics | Word-by-word timing, chords placed above the words, karaoke highlight | **Whisper** — via **Groq** (fast, free key) or **in the browser** (private) |
-| Practice coach | Quick tips (scale, diatonic chords, capo), plus AI chat about the song | open-weight LLM on **Groq** |
-| Practice tools | 0.5×–1.25× speed without changing pitch, A–B loop (drag on the waveform), metronome click, vocal reduction, transpose | Web Audio |
-| Tuner | Guitar (standard, Drop D, half-step down, Open G, DADGAD), bass 4/5, ukulele, violin, chromatic; reference tones; A4 calibration | YIN pitch detection |
-| Export | Chord sheet (.txt), print / PDF, MIDI (notes + chords), JSON | — |
-| Library | Songs are saved in the browser (IndexedDB) | — |
+| Scan | Upload a file, paste a YouTube / Spotify / SoundCloud / Apple Music link, record with the mic, or capture a browser tab | your device |
+| Tracks | Splits the song into **vocals, drums, bass and guitar/keys** with mute, solo and volume. Drag across a track to loop a part. Tracks export as MP3 | your device (**HTDemucs**, WebGPU) |
+| Structure | Song form (A B C…), bars per part, repeats, the likely hook, and each chord's job in the key (home, moving, tension, borrowed) | your device |
+| Chords | Live now / next chord, beat counter, shapes for guitar, ukulele and piano, bar-by-bar chart, **Simple** toggle for easy triads | your device |
+| Tabs and drums | Guitar and bass tabs, 16-step drum grid | your device (Spotify **Basic Pitch**) |
+| Lyrics | Word-by-word timing with chords above the words | **Whisper**, on **Groq** (fast) or in the browser (private) |
+| Tone | Estimates drive, brightness, compression, width, modulation, echo and reverb, then suggests a pedal chain in order | your device |
+| Mix | Loudness (LUFS), true peak, loudness range, stereo width, tone balance, a reading per track, and steps to record, mix and master something similar | your device |
+| Transpose and capo | Moves the chart **and the sound**, or the chart only. Finds the easiest capo position | your device |
+| Pedalboard | 3D pedals with knobs that turn. Build a chain, hear it on a riff, on the song's guitar track or on your own guitar, and get advice on the order. Includes rigs behind famous songs | your device (WebGL2, Web Audio) |
+| Gear finder | Cheaper pedals and gear with the same kind of sound, with budget filters. With a Groq key, AI searches the web for anything else | built-in list, or **Groq** web search |
+| Play-along | Listens to you play and scores notes and timing | your device |
+| Songbook and stage | Setlists with key flow, retune warnings and a time slot, plus a large-type stage mode | your device |
+| Tuner | Guitar, bass, ukulele, violin and chromatic. Reference tones, string lock, A4 setting, microphone choice | your device |
+| Practice coach | Quick tips, plus AI chat about the song | **Groq** |
+| Export | Chord sheet (.txt), print / PDF, MIDI, separate tracks, JSON | your device |
+| Offline | Installs like an app. After the first visit it opens and scans songs without internet | your device |
+
+### What is an estimate
+- **Tone and pedal chain** are worked out from the recording. They describe what the sound is like, not a confirmed list of what the musician used.
+- **Famous rigs** come from interviews and gear guides. Knob positions are starting points.
+- **Prices** in the gear finder are approximate, in US dollars, checked in December 2026.
+- **Pedals** follow the size, layout and colours of real ones (the panel names each model), drawn from scratch with Riffscan's own badge instead of the makers' logos. Input is on the left so the board reads in the same direction as the chain; on most real pedals it is on the right.
 
 ### Why links work this way
 Spotify and Apple Music are DRM-protected, and YouTube's terms don't allow downloading. So Riffscan **never downloads** from these platforms. It shows the official player, and **listens to the tab while it plays** (Chrome / Edge: "Share tab audio"). Use this for personal practice only.
@@ -72,12 +78,12 @@ Every push to `main` redeploys automatically.
 
 ## Groq (optional, recommended)
 
-Without a key, everything still works: lyrics are transcribed by Whisper inside the browser. A free Groq key makes lyrics much faster and more accurate, and turns on the AI coach chat.
+Without a key, everything still works: lyrics are transcribed by Whisper inside the browser. A free Groq key makes lyrics much faster and more accurate, and turns on the AI coach chat and the gear web search.
 
 1. Sign up at https://console.groq.com, then go to **API Keys → Create API key**.
 2. In Riffscan, open **Settings**, paste the key and press **Save**.
 
-The key is stored only in that browser (localStorage). It is never put in the code, so each person who uses your site adds their own key. When Groq is used, the song audio (for lyrics) or a text summary of the song (for the coach) is sent to Groq. Everything else stays on the device.
+The key is stored only in that browser (localStorage). It is never put in the code, so each person who uses your site adds their own key. When Groq is used, the song audio (for lyrics), a text summary of the song (for the coach) or your question (for the gear search) is sent to Groq. Everything else stays on the device.
 
 You can change the Groq model names in Settings if Groq renames or retires a model.
 
@@ -90,21 +96,27 @@ src/
   lib/dsp/analyze.ts      tempo, beat tracking (DP), tuning, chroma → chords (templates + Viterbi),
                           key (Krumhansl + chord evidence), sections (phrase similarity), drums (band onsets)
   lib/dsp/worker.ts       runs the analysis in a Web Worker
+  lib/dsp/ear.ts          pitch detection for the tuner; pitchshift.ts moves the song's pitch
   lib/stems/              Demucs separation worker (ONNX Runtime Web + Mediabunny MP3 encoder)
-  lib/ai/notes.ts         Basic Pitch (TensorFlow.js) → note events
-  lib/ai/lyrics.ts        Groq Whisper (verbose_json + word timestamps) or in-browser Whisper
-  lib/ai/whisper.worker.ts transformers.js pipeline (WebGPU if available, else WASM)
-  lib/ai/coach.ts         Groq chat completions with the song analysis as context
-  lib/music/*             theory (transpose, capo, keys), chord shapes, tabs, chord+lyrics sheet
-  lib/audio/engine.ts     playback: speed, loop, vocal reduction (L−R + low end), metronome
-  lib/capture/sources.ts  link parsing, official embeds, mic / tab recording
-  lib/jobs.ts             background AI jobs (tabs, lyrics) per song
-  pages/                  Home (scan), Player, Library, Tuner, Settings
+  lib/ai/                 notes (Basic Pitch), lyrics (Whisper), coach and gear (Groq)
+  lib/music/              theory, chord shapes, tabs, sheet, song form, tunings
+  lib/tone/analyze.ts     guitar tone and effects estimate
+  lib/mix/                loudness, peaks, width, spectrum, and the recording / mixing steps
+  lib/fx/                 pedal definitions, sound (Web Audio + worklet), presets and rigs
+  lib/gl/                 small WebGL2 renderer that draws the 3D pedals
+  lib/gear/shop.ts        gear list, cheaper pairs and store links
+  lib/practice/           microphone listening and scoring for play-along
+  lib/audio/              playback engine, tuner microphone, audio worklets
+  lib/theme.ts            dark and light mode; the colours themselves are at the top of styles/global.css
+  lib/store/              songs, settings, setlists and pedalboard, saved in the browser
+  lib/pwa.ts              offline support; scripts/offline.mjs writes the service worker
+  components/, pages/     the interface
 ```
 
 - `npm run test:dsp` runs the analyser on five generated test songs (pop, ballad, rock, 7th/sus chords, slash chords) and prints tempo, key, tuning and chord accuracy.
-- `scripts/e2e.py` is a Playwright smoke test (upload → player → tabs → lyrics with Groq mocked → coach → tuner).
-- `scripts/e2e-v2.py` tests rich chords + Simple mode, then runs **real Demucs separation** in headless Chromium and checks the stem mixer, the re-analysis, the stem tabs and the vocal lyrics.
+- `npm run test:v3` checks the live pitch shifter and play-along scoring.
+- `npm run test:studio` checks the tuner, mix readings, tone estimate, pedals and gear list against sounds with known answers.
+- `scripts/e2e.py` and `scripts/e2e-v2.py` are Playwright tests written for the **old v2 layout**. They need new selectors before they will pass again.
 
 ### Instrument separation — how it works
 - The model is Meta's **HTDemucs** (Demucs v4, 4 stems), exported to ONNX by the `demucs` npm package (bakkot/demucs-js, MIT). `npm run build` and `npm run dev` download it once into `public/models/htdemucs.onnx` (~174 MB), so it's **hosted with your site**. Set `SKIP_MODEL=1` to skip that and point *Settings → Model file address* somewhere else instead.
@@ -115,18 +127,18 @@ src/
 - `src/lib/stems/demucs/` is vendored from demucs-js. One fix was made: `istft()` subtracted the FFT size from an explicit output length, which made the inverse spectrogram read past each row, giving a little crosstalk and NaNs at chunk edges. Our test showed the vocal stem improving from 21.1 to 22.8 dB SDR after the fix.
 
 ### Known limits
-- Without separating, tabs and drums come from the **full mix**. Run **Separate instruments** for much cleaner tabs, drums and lyrics.
+- Without separating, tabs and drums come from the **full mix**. Use **Split tracks** for much cleaner tabs, drums and lyrics.
 - The chord vocabulary covers the common qualities plus slash chords. 9ths, 11ths, 13ths and altered chords show as their closest relative (for example C9 shows as C7).
 - Separation without WebGPU is slow, and very long songs need a lot of memory.
-- Transpose changes the **chord names and shapes**, not the audio pitch.
+- Tone readings work best on one clear guitar. Dense mixes and layered guitars blur them.
+- Play-along checks chords by their lowest note.
 - The in-browser Whisper download is about 80 MB the first time. Groq is faster.
 - Tab capture works in Chrome / Edge on desktop. Other browsers can upload or record with the mic.
 
 ### Roadmap ideas
-1. Pitch-shifting the audio for real transposition (WSOLA / phase vocoder in an AudioWorklet)
-2. Play-along scoring: the mic listens and tells you which chords you hit
-3. A 6-stem model (adds guitar and piano), and per-stem chord/riff views
-4. Shareable songbooks and setlists, and an offline PWA install
+1. A 6-stem model (adds guitar and piano on their own tracks)
+2. Shareable setlists and pedalboards
+3. New browser tests for the studio layout
 
 ---
 
@@ -137,4 +149,5 @@ src/
 - TensorFlow.js — Apache-2.0
 - transformers.js / ONNX Runtime Web — Apache-2.0 / MIT
 - OpenAI Whisper models — MIT
+- Hugeicons (stroke, rounded) — check that your Hugeicons licence covers the way you publish the app
 - Outfit and JetBrains Mono fonts — SIL Open Font License

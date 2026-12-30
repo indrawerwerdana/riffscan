@@ -3,9 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#E8ECE7" />
-    <meta name="description" content="Scan any song into chords, tabs, drums and lyrics — right in your browser." />
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#1c1c1c" />
+    <meta name="description" content="Scan any song into chords, tabs, structure, guitar tone and mix readings, build a 3D pedalboard and tune up, right in your browser." />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <script>
+      // Sets the theme before anything is drawn, so light mode doesn't flash dark first. See src/lib/theme.ts.
+      try {
+        var t = (JSON.parse(localStorage.getItem('riffscan.settings.v1')) || {}).theme || 'dark';
+        document.documentElement.dataset.theme = t === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
+      } catch (e) {}
+    </script>
     <title>Riffscan — scan any song</title>
   </head>
   <body>

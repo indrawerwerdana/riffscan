@@ -59,15 +59,7 @@ export function Coach({ song, transpose, onOpenSettings }: { song: Song; transpo
   };
 
   return (
-    <section className="card sage span-4" aria-labelledby="coach-title" style={{ display: 'flex', flexDirection: 'column' }}>
-      <div className="card-head">
-        <span className="card-icon"><Icon name="spark" /></span>
-        <div>
-          <h2 className="card-title" id="coach-title">Practice coach</h2>
-          <p className="card-sub">{s.groqKey ? `AI · ${s.groqChatModel}` : 'Quick tips · add a Groq key for chat'}</p>
-        </div>
-      </div>
-
+    <>
       <div className="steps" style={{ marginBottom: 12, fontSize: 14 }}>
         <div className="callout">
           <strong>Solo scale:</strong> {keyLabel(a.key, transpose).replace(' major', '').replace(' minor', 'm')} pentatonic — {pentatonic(a.key, transpose).join(' ')}
@@ -113,10 +105,10 @@ export function Coach({ song, transpose, onOpenSettings }: { song: Song; transpo
           </form>
         </>
       ) : (
-        <button type="button" className="pill lime" style={{ marginTop: 'auto', alignSelf: 'flex-start' }} onClick={onOpenSettings}>
+        <button type="button" className="pill accent" style={{ marginTop: 'auto', alignSelf: 'flex-start' }} onClick={onOpenSettings}>
           <Icon name="settings" /> Connect Groq for AI chat
         </button>
       )}
-    </section>
+    </>
   );
 }

@@ -5,10 +5,10 @@ import { hasWebGPU } from '../lib/stems/separate';
 import { fmtTime } from '../lib/music/theory';
 import { deleteStems } from '../lib/store/library';
 import type { Song, StemName } from '../lib/types';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 
 const LABEL: Record<StemName, string> = { vocals: 'Vocals', drums: 'Drums', bass: 'Bass', other: 'Guitar · keys · other' };
-const ICON: Record<StemName, string> = { vocals: 'mic', drums: 'drum', bass: 'wave', other: 'guitar' };
+const ICON: Record<StemName, IconName> = { vocals: 'mic', drums: 'drum', bass: 'wave', other: 'guitar' };
 
 function MiniWave({ peaks, t, duration, uid }: { peaks: number[]; t: number; duration: number; uid: string }) {
   const d = useMemo(() => {
@@ -24,9 +24,9 @@ function MiniWave({ peaks, t, duration, uid }: { peaks: number[]; t: number; dur
       <defs>
         <clipPath id={`played-${uid}`}><rect x="0" y="0" width={x} height="40" /></clipPath>
       </defs>
-      <path d={d} fill="#b9c0b3" />
-      <path d={d} fill="#151815" fillOpacity="0.55" clipPath={`url(#played-${uid})`} />
-      <line x1={x} x2={x} y1="0" y2="40" stroke="#151815" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      <path d={d} fill="#a9b996" />
+      <path d={d} fill="#11140e" fillOpacity="0.55" clipPath={`url(#played-${uid})`} />
+      <line x1={x} x2={x} y1="0" y2="40" stroke="#11140e" strokeWidth="2" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -47,7 +47,7 @@ export function StemsCard({ song, engine, jobs }: { song: Song; engine: AudioEng
 
   if (!song.stems) {
     return (
-      <section className="card span-12" aria-labelledby="stems-t">
+      <section className="card" aria-labelledby="stems-t">
         <div className="card-head">
           <span className="card-icon"><Icon name="grid" /></span>
           <div>
@@ -76,7 +76,7 @@ export function StemsCard({ song, engine, jobs }: { song: Song; engine: AudioEng
             </ul>
             <div className="steps" style={{ alignItems: 'flex-end' }}>
               {job.state === 'error' && <p className="error" style={{ margin: 0, maxWidth: 420 }}>{job.error}</p>}
-              <button type="button" className="pill lime" onClick={() => runStems(song.id)}>
+              <button type="button" className="pill accent" onClick={() => runStems(song.id)}>
                 <Icon name="spark" /> {job.state === 'error' ? 'Try again' : 'Separate instruments'}
               </button>
             </div>
@@ -89,7 +89,7 @@ export function StemsCard({ song, engine, jobs }: { song: Song; engine: AudioEng
   const stems = engine.stems ?? [];
   const reanalysing = running;
   return (
-    <section className="card span-12" aria-labelledby="stems-t">
+    <section className="card" aria-labelledby="stems-t">
       <div className="card-head" style={{ flexWrap: 'wrap' }}>
         <span className="card-icon"><Icon name="grid" /></span>
         <div>
@@ -116,7 +116,7 @@ export function StemsCard({ song, engine, jobs }: { song: Song; engine: AudioEng
               </div>
               <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                 <button type="button" className="icon-btn sm" aria-pressed={s.muted} aria-label={`Mute ${LABEL[name]}`} onClick={() => engine.setStem(name, { muted: !s.muted })}>M</button>
-                <button type="button" className={`icon-btn sm ${s.solo ? 'lime' : ''}`} aria-pressed={s.solo} aria-label={`Solo ${LABEL[name]}`} onClick={() => engine.setStem(name, { solo: !s.solo })} style={s.solo ? { background: 'var(--lime)', borderColor: 'var(--ink)', color: 'var(--ink)' } : undefined}>S</button>
+                <button type="button" className={`icon-btn sm ${s.solo ? 'accent' : ''}`} aria-pressed={s.solo} aria-label={`Solo ${LABEL[name]}`} onClick={() => engine.setStem(name, { solo: !s.solo })} style={s.solo ? { background: 'var(--accent)', borderColor: 'var(--ink)', color: 'var(--ink)' } : undefined}>S</button>
                 <label className="sr-only" htmlFor={`vol-${name}`}>{LABEL[name]} volume</label>
                 <input id={`vol-${name}`} type="range" min={0} max={1.5} step={0.01} value={s.volume} onChange={(e) => engine.setStem(name, { volume: +e.target.value })} style={{ width: 90, accentColor: 'var(--ink)' }} />
               </div>

@@ -63,6 +63,12 @@ export function keyLabel(k: Key | null | undefined, transpose = 0): string {
   return noteName(shifted.tonic, prefersFlats(shifted)) + (k.mode === 'minor' ? ' minor' : ' major');
 }
 
+/** Short key name for tight spaces: "E", "Em", "Bb". */
+export function keyShort(k: Key, transpose = 0): string {
+  const shifted: Key = { ...k, tonic: mod12(k.tonic + transpose) };
+  return noteName(shifted.tonic, prefersFlats(shifted)) + (k.mode === 'minor' ? 'm' : '');
+}
+
 export function chordPcs(c: Chord): number[] {
   if (c.root < 0) return [];
   const pcs = (INTERVALS[c.quality] ?? INTERVALS.maj).map((i) => mod12(c.root + i));
@@ -96,7 +102,7 @@ export interface CapoSuggestion {
 export function suggestCapo(
   segments: { chord: Chord; start: number; end: number }[],
   key: Key | null,
-  transpose = 0,
+  transpose = 0, // include the tuning's shape offset when the instrument is tuned down
 ): CapoSuggestion {
   let best: CapoSuggestion = { capo: 0, shapesKey: '', easyShare: -1 };
   const total = segments.reduce((s, x) => s + (x.chord.root >= 0 ? x.end - x.start : 0), 0) || 1;

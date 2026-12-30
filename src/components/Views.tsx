@@ -2,12 +2,14 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import type { AudioEngine } from '../lib/audio/engine';
 import type { SongJobs } from '../lib/jobs';
 import { runLyrics, runNotes } from '../lib/jobs';
-import { BASS_TUNING, GUITAR_TUNING, bassLine, buildSheet, buildTab, chordGrid, indexAt, tabText, type SheetLine } from '../lib/music/structure';
+import { stringNames, tuningOf } from '../lib/music/tunings';
+import { partTab } from '../lib/music/parts';
+import { buildSheet, chordGrid, indexAt, tabText, type SheetLine } from '../lib/music/structure';
 import { chordLabel, fmtTime } from '../lib/music/theory';
 import type { Bar, Song } from '../lib/types';
 import { Icon } from './Icon';
 
-function JobNotice({ job, what, onRun }: { job: SongJobs['notes']; what: string; onRun: () => void }) {
+export function JobNotice({ job, what, onRun, verb = 'Transcribe' }: { job: SongJobs['notes']; what: string; onRun: () => void; verb?: string }) {
   if (job.state === 'running' || job.state === 'queued') {
     return (
       <div className="callout" role="status">
@@ -16,7 +18,7 @@ function JobNotice({ job, what, onRun }: { job: SongJobs['notes']; what: string;
           {job.progress != null && <span className="muted">{Math.round(job.progress * 100)}%</span>}
         </div>
         <div className="bar-track" style={{ marginTop: 8 }}>
-          <div className={`bar-fill ${job.progress == null ? 'hatch' : ''}`} style={{ width: `${job.progress == null ? 100 : Math.max(4, job.progress * 100)}%`, background: job.progress == null ? undefined : undefined }} />
+          <div className={`bar-fill ${job.progress == null ? 'hatch' : ''}`} style={{ width: `${job.progress == null ? 100 : Math.max(4, job.progress * 100)}%` }} />
         </div>
       </div>
     );
@@ -25,8 +27,8 @@ function JobNotice({ job, what, onRun }: { job: SongJobs['notes']; what: string;
     <div className="callout">
       {job.state === 'error' && <p className="error" style={{ marginTop: 0 }}>{job.error}</p>}
       {job.state === 'skipped' && <p className="muted" style={{ marginTop: 0 }}>{job.label}</p>}
-      <button type="button" className="pill lime" onClick={onRun}>
-        <Icon name="spark" /> {job.state === 'error' ? 'Try again' : `Transcribe ${what}`}
+      <button type="button" className="pill accent" onClick={onRun}>
+        <Icon name="spark" /> {job.state === 'error' ? 'Try again' : `${verb} ${what}`}
       </button>
     </div>
   );
@@ -97,32 +99,27 @@ export const GridView = memo(function GridView({ song, bars, barIdx, engine, tra
   const grid = useMemo(() => chordGrid(song.analysis, bars), [song.analysis, bars]);
   return (
     <div className="grid-bars">
-      {bars.map((b, i) => (
+      {bars.map((b, i) => {
+        const part = song.analysis.sections.find((s) => Math.abs(s.start - b.start) < (b.end - b.start) / 2)?.label;
+        return (
         <button key={i} type="button" className={`gbar ${i === barIdx ? 'on' : ''}`} onClick={() => engine.seek(b.start + 0.01)} aria-label={`Bar ${b.index + 1}`}>
-          <span className="n">{b.index < 0 ? 'pickup' : `bar ${b.index + 1}`} · {fmtTime(b.start)}</span>
+          <span className="n">{part ? <b>{part}</b> : b.index < 0 ? 'pickup' : `bar ${b.index + 1}`} · {fmtTime(b.start)}</span>
           <span className="cs">
             {grid[i].map((c, j) => (
               <span key={j} className={c.root < 0 ? 'muted' : ''}>{c.root < 0 ? '—' : chordLabel(c, transpose, flats)}</span>
             ))}
           </span>
         </button>
-      ))}
+        );
+      })}
     </div>
   );
 });
 
 // ---------- Tabs ----------
-export function TabView({ song, bars, barIdx, engine, kind, jobs }: { song: Song; bars: Bar[]; barIdx: number; engine: AudioEngine; kind: 'guitar' | 'bass'; jobs: SongJobs }) {
+export function TabView({ song, bars, barIdx, engine, kind, jobs, transpose }: { song: Song; bars: Bar[]; barIdx: number; engine: AudioEngine; kind: 'guitar' | 'bass'; jobs: SongJobs; transpose: number }) {
   const fromStems = !!song.stemNotes;
-  const tab = useMemo(() => {
-    if (song.stemNotes) {
-      if (kind === 'guitar') return song.stemNotes.other ? buildTab(song.stemNotes.other, bars, GUITAR_TUNING, [40, 88], 3, 0.25) : null;
-      return song.stemNotes.bass ? buildTab(bassLine(song.stemNotes.bass), bars, BASS_TUNING, [28, 60], 1, 0.15) : null;
-    }
-    if (!song.notes) return null;
-    if (kind === 'guitar') return buildTab(song.notes.filter((n) => n.p >= 48), bars, GUITAR_TUNING, [40, 88], 3, 0.28);
-    return buildTab(bassLine(song.notes), bars, BASS_TUNING, [28, 60], 1, 0.2);
-  }, [song.notes, song.stemNotes, bars, kind]);
+  const tab = useMemo(() => partTab(song, bars, kind, transpose), [song.notes, song.stemNotes, song.tuning, bars, kind, transpose]);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = box.current?.querySelector<HTMLElement>(`[data-bar="${barIdx}"]`);
@@ -136,14 +133,15 @@ export function TabView({ song, bars, barIdx, engine, kind, jobs }: { song: Song
       </div>
     );
   }
-  const strings = kind === 'guitar' ? ['E', 'A', 'D', 'G', 'B', 'e'] : ['E', 'A', 'D', 'G'];
+  const strings = stringNames(tuningOf(song.tuning)[kind]);
+  const pad = Math.max(...strings.map((x) => x.length));
   const bar = bars[barIdx];
   const step = bar ? Math.max(0, Math.min(15, Math.floor(((engine.time - bar.start) / (bar.end - bar.start)) * 16))) : -1;
   return (
     <div>
       <p className="note" style={{ marginTop: 0 }}>
         {kind === 'guitar' ? 'Guitar / keys notes' : 'Bass line'} · one box = one bar, 16th-note grid ·{' '}
-        {fromStems ? `AI transcription from the separated ${kind === 'guitar' ? '"other"' : 'bass'} stem.` : 'AI transcription from the full mix — separate the instruments for cleaner tabs.'}
+        {fromStems ? `AI transcription from the separate ${kind === 'guitar' ? 'guitar and keys' : 'bass'} track.` : 'AI transcription from the full mix. Split the tracks for cleaner tabs.'}
       </p>
       <div className="tab-wrap" ref={box}>
         {bars.map((b, i) => {
@@ -157,8 +155,8 @@ export function TabView({ song, bars, barIdx, engine, kind, jobs }: { song: Song
                 </button>
               </div>
               <pre aria-label={`Tab for bar ${b.index + 1}`}>
-                {i === barIdx && step >= 0 && <span className="tab-cursor" style={{ left: `calc(${2 + step * 3}ch - 0.1ch)` }} />}
-                {lines.map((l, k) => `${strings[strings.length - 1 - k].padEnd(1)}|${l}|`).join('\n')}
+                {i === barIdx && step >= 0 && <span className="tab-cursor" style={{ left: `calc(${1 + pad + step * 3}ch - 0.1ch)` }} />}
+                {lines.map((l, k) => `${strings[strings.length - 1 - k].padEnd(pad)}|${l}|`).join('\n')}
               </pre>
             </div>
           );

@@ -1,0 +1,669 @@
+{
+ "checked": "2026-12",
+ "items": [
+  {
+   "id": "ibanez-ts9",
+   "brand": "Ibanez",
+   "name": "TS9 Tube Screamer",
+   "kind": "overdrive",
+   "usd": 99.99,
+   "good": "Mid-focused boost that pushes an amp for blues and rock",
+   "src": "https://equipboard.com/items/ibanez-ts9-tube-screamer",
+   "like": []
+  },
+  {
+   "id": "ibanez-ts-mini",
+   "brand": "Ibanez",
+   "name": "Tube Screamer Mini",
+   "kind": "overdrive",
+   "usd": 79.99,
+   "good": "Tube Screamer voice in a very small enclosure",
+   "src": "https://equipboard.com/items/ibanez-tube-screamer-mini",
+   "like": [
+    "ibanez-ts9"
+   ]
+  },
+  {
+   "id": "joyo-jf01",
+   "brand": "JOYO",
+   "name": "JF-01 Vintage Overdrive",
+   "kind": "overdrive",
+   "usd": 34.16,
+   "good": "Budget Tube Screamer style mid boost",
+   "src": "https://equipboard.com/items/joyo-jf-01-vintage-overdrive-pedal",
+   "like": [
+    "ibanez-ts9"
+   ]
+  },
+  {
+   "id": "behringer-to800",
+   "brand": "Behringer",
+   "name": "TO800 Vintage Tube Overdrive",
+   "kind": "overdrive",
+   "usd": 28.9,
+   "good": "Very cheap Tube Screamer style drive, plastic casing",
+   "src": "https://equipboard.com/items/behringer-vintage-tube-overdrive-to800",
+   "like": [
+    "ibanez-ts9"
+   ]
+  },
+  {
+   "id": "proco-rat2",
+   "brand": "Pro Co",
+   "name": "RAT2",
+   "kind": "distortion",
+   "usd": 82.96,
+   "good": "Thick, gritty distortion from light crunch to heavy",
+   "src": "https://equipboard.com/items/pro-co-rat2-distortion-pedal",
+   "like": []
+  },
+  {
+   "id": "boss-ds1",
+   "brand": "Boss",
+   "name": "DS-1 Distortion",
+   "kind": "distortion",
+   "usd": 54.99,
+   "good": "Classic bright distortion for grunge and rock",
+   "src": "https://equipboard.com/items/boss-ds-1-distortion-pedal",
+   "like": []
+  },
+  {
+   "id": "mooer-black-secret",
+   "brand": "Mooer",
+   "name": "Black Secret",
+   "kind": "distortion",
+   "usd": 48,
+   "good": "Small RAT-style distortion with two voices",
+   "src": "https://equipboard.com/items/mooer-black-secret-distortion-pedal",
+   "like": [
+    "proco-rat2"
+   ]
+  },
+  {
+   "id": "tc-magus-pro",
+   "brand": "TC Electronic",
+   "name": "Magus Pro",
+   "kind": "distortion",
+   "usd": 31.9,
+   "good": "Three RAT-style high-gain modes on a budget",
+   "src": "https://equipboard.com/items/tc-electronic-magus-pro-high-gain-distortion",
+   "like": [
+    "proco-rat2"
+   ]
+  },
+  {
+   "id": "ehx-big-muff",
+   "brand": "Electro-Harmonix",
+   "name": "Big Muff Pi",
+   "kind": "fuzz",
+   "usd": 101.6,
+   "good": "Long sustaining wall of fuzz for leads",
+   "src": "https://equipboard.com/items/electro-harmonix-big-muff-pi",
+   "like": []
+  },
+  {
+   "id": "tc-honey-pot",
+   "brand": "TC Electronic",
+   "name": "Honey Pot Fuzz",
+   "kind": "fuzz",
+   "usd": 31.9,
+   "good": "Cheap Muff-like sustain; not an exact clone",
+   "src": "https://equipboard.com/items/tc-electronic-honey-pot-fuzz",
+   "like": [
+    "ehx-big-muff"
+   ]
+  },
+  {
+   "id": "mxr-dyna-comp",
+   "brand": "MXR",
+   "name": "M102 Dyna Comp",
+   "kind": "compressor",
+   "usd": 98,
+   "good": "Squashy, clicky compression that adds sustain",
+   "src": "https://equipboard.com/items/mxr-dyna-comp-compressor-m102",
+   "like": []
+  },
+  {
+   "id": "joyo-jf10",
+   "brand": "JOYO",
+   "name": "JF-10 Dyna Compressor",
+   "kind": "compressor",
+   "usd": 42.99,
+   "good": "Budget Dyna Comp style squeeze and sustain",
+   "src": "https://equipboard.com/items/joyo-jf-10-dyna-compressor",
+   "like": [
+    "mxr-dyna-comp"
+   ]
+  },
+  {
+   "id": "dunlop-cry-baby",
+   "brand": "Dunlop",
+   "name": "Cry Baby GCB95",
+   "kind": "wah",
+   "usd": 99.99,
+   "good": "The standard vocal wah sweep",
+   "src": "https://equipboard.com/items/dunlop-gcb95-cry-baby-wah-wah",
+   "like": []
+  },
+  {
+   "id": "behringer-hb01",
+   "brand": "Behringer",
+   "name": "HB01 Hellbabe",
+   "kind": "wah",
+   "usd": 54.9,
+   "good": "Affordable wah for funk and lead work",
+   "src": "https://equipboard.com/items/behringer-hb01-hellbabe-ultimate-wah",
+   "like": [
+    "dunlop-cry-baby"
+   ]
+  },
+  {
+   "id": "boss-ce2w",
+   "brand": "Boss",
+   "name": "CE-2W Chorus Waza Craft",
+   "kind": "chorus",
+   "usd": 241.99,
+   "good": "Warm vintage chorus shimmer",
+   "src": "https://equipboard.com/items/boss-ce-2w-chorus",
+   "like": []
+  },
+  {
+   "id": "behringer-uc200",
+   "brand": "Behringer",
+   "name": "UC200 Ultra Chorus",
+   "kind": "chorus",
+   "usd": 28.9,
+   "good": "Bright stereo chorus modeled on Boss CH-1",
+   "src": "https://equipboard.com/items/behringer-uc200-ultra-chorus-pedal",
+   "like": [
+    "boss-ce2w"
+   ]
+  },
+  {
+   "id": "mxr-phase-90",
+   "brand": "MXR",
+   "name": "M101 Phase 90",
+   "kind": "phaser",
+   "usd": 99.99,
+   "good": "Simple one-knob swirl",
+   "src": "https://equipboard.com/items/mxr-m-101-phase-90-pedal",
+   "like": []
+  },
+  {
+   "id": "behringer-vp1",
+   "brand": "Behringer",
+   "name": "VP1 Vintage Phaser",
+   "kind": "phaser",
+   "usd": 28.9,
+   "good": "Thick chewy phasing, closer to a Small Stone",
+   "src": "https://equipboard.com/items/behringer-vintage-phaser-vp1",
+   "like": [
+    "mxr-phase-90"
+   ]
+  },
+  {
+   "id": "mxr-m117r",
+   "brand": "MXR",
+   "name": "M117R Flanger",
+   "kind": "flanger",
+   "usd": 199.99,
+   "good": "Big jet-like analog flanger sweeps",
+   "src": "https://equipboard.com/posts/best-flanger-pedals",
+   "like": []
+  },
+  {
+   "id": "boss-bf3",
+   "brand": "Boss",
+   "name": "BF-3 Flanger",
+   "kind": "flanger",
+   "usd": 134.99,
+   "good": "Clean versatile digital flanging",
+   "src": "https://equipboard.com/items/boss-bf-3-flanger-pedal",
+   "like": [
+    "mxr-m117r"
+   ]
+  },
+  {
+   "id": "tc-vortex",
+   "brand": "TC Electronic",
+   "name": "Vortex Flanger",
+   "kind": "flanger",
+   "usd": 129,
+   "good": "Compact flanger with TonePrint options",
+   "src": "https://equipboard.com/items/tc-electronic-vortex-flanger-toneprint-series-guitar-effects-pedal",
+   "like": [
+    "mxr-m117r"
+   ]
+  },
+  {
+   "id": "mooer-eleclady",
+   "brand": "Mooer",
+   "name": "ElecLady Flanger",
+   "kind": "flanger",
+   "usd": 55.8,
+   "good": "Tiny budget flanger for swooshing modulation",
+   "src": "https://equipboard.com/posts/best-flanger-pedals",
+   "like": [
+    "mxr-m117r"
+   ]
+  },
+  {
+   "id": "boss-tr2",
+   "brand": "Boss",
+   "name": "TR-2 Tremolo",
+   "kind": "tremolo",
+   "usd": 104,
+   "good": "Smooth to choppy volume pulsing",
+   "src": "https://equipboard.com/items/boss-tr-2-tremolo-pedal",
+   "like": []
+  },
+  {
+   "id": "behringer-ut300",
+   "brand": "Behringer",
+   "name": "UT300 Ultra Tremolo",
+   "kind": "tremolo",
+   "usd": 26,
+   "good": "Very cheap tremolo in the TR-2 style",
+   "src": "https://equipboard.com/items/behringer-ultra-tremolo-ut300",
+   "like": [
+    "boss-tr2"
+   ]
+  },
+  {
+   "id": "mxr-carbon-copy",
+   "brand": "MXR",
+   "name": "M169 Carbon Copy",
+   "kind": "delay",
+   "usd": 159.99,
+   "good": "Dark warm analog echoes",
+   "src": "https://equipboard.com/items/mxr-m169-carbon-copy-analog-delay-guitar-effects-pedal",
+   "like": []
+  },
+  {
+   "id": "behringer-vd400",
+   "brand": "Behringer",
+   "name": "VD400 Vintage Delay",
+   "kind": "delay",
+   "usd": 32.9,
+   "good": "Budget analog-style slapback and short echo",
+   "src": "https://equipboard.com/items/behringer-vd400-vintage-delay",
+   "like": [
+    "mxr-carbon-copy"
+   ]
+  },
+  {
+   "id": "strymon-bluesky",
+   "brand": "Strymon",
+   "name": "blueSky",
+   "kind": "reverb",
+   "usd": 379,
+   "good": "Lush studio-style reverb with shimmer",
+   "src": "https://equipboard.com/items/strymon-bluesky-reverberator-pedal",
+   "like": []
+  },
+  {
+   "id": "boss-rv6",
+   "brand": "Boss",
+   "name": "RV-6 Reverb",
+   "kind": "reverb",
+   "usd": 179,
+   "good": "Many reverb types including shimmer",
+   "src": "https://www.thomannmusic.com/boss_rv_6.htm",
+   "like": [
+    "strymon-bluesky"
+   ]
+  },
+  {
+   "id": "tc-skysurfer",
+   "brand": "TC Electronic",
+   "name": "Skysurfer Reverb",
+   "kind": "reverb",
+   "usd": 47.9,
+   "good": "Simple affordable ambience",
+   "src": "https://equipboard.com/items/tc-electronic-skysurfer-reverb",
+   "like": [
+    "strymon-bluesky"
+   ]
+  },
+  {
+   "id": "boss-ge7",
+   "brand": "Boss",
+   "name": "GE-7 Equalizer",
+   "kind": "eq",
+   "usd": 124.23,
+   "good": "Seven-band tone shaping and solo boost",
+   "src": "https://equipboard.com/items/boss-ge-7-equalizer-pedal",
+   "like": []
+  },
+  {
+   "id": "behringer-eq700",
+   "brand": "Behringer",
+   "name": "EQ700 Graphic Equalizer",
+   "kind": "eq",
+   "usd": 27,
+   "good": "Cheap seven-band EQ, plastic casing",
+   "src": "https://equipboard.com/items/behringer-eq700-graphic-equalizer",
+   "like": [
+    "boss-ge7"
+   ]
+  },
+  {
+   "id": "boss-ns2",
+   "brand": "Boss",
+   "name": "NS-2 Noise Suppressor",
+   "kind": "gate",
+   "usd": 120.99,
+   "good": "Cuts hum and hiss from high-gain boards",
+   "src": "https://equipboard.com/items/boss-ns-2-noise-suppressor-pedal",
+   "like": []
+  },
+  {
+   "id": "behringer-nr300",
+   "brand": "Behringer",
+   "name": "NR300 Noise Reducer",
+   "kind": "gate",
+   "usd": 30.9,
+   "good": "Budget noise gate for noisy boards",
+   "src": "https://equipboard.com/items/behringer-nr300-noise-reducer",
+   "like": [
+    "boss-ns2"
+   ]
+  },
+  {
+   "id": "line6-hx-stomp",
+   "brand": "Line 6",
+   "name": "HX Stomp",
+   "kind": "multi",
+   "usd": 599.99,
+   "good": "Compact amp and effects modeler",
+   "src": "https://www.musicarts.com/line-6-hx-stomp-multi-effects-processor-pedal-main0435075",
+   "like": []
+  },
+  {
+   "id": "zoom-g1x-four",
+   "brand": "Zoom",
+   "name": "G1X FOUR",
+   "kind": "multi",
+   "usd": 99.99,
+   "good": "Many effects plus expression pedal for beginners",
+   "src": "https://equipboard.com/items/zoom-g1x-four",
+   "like": [
+    "line6-hx-stomp"
+   ]
+  },
+  {
+   "id": "focusrite-solo",
+   "brand": "Focusrite",
+   "name": "Scarlett Solo 4th Gen",
+   "kind": "interface",
+   "usd": 159.99,
+   "good": "Clean recording for one mic and guitar",
+   "src": "https://us.focusrite.com/products/scarlett-solo",
+   "like": []
+  },
+  {
+   "id": "behringer-umc22",
+   "brand": "Behringer",
+   "name": "U-Phoria UMC22",
+   "kind": "interface",
+   "usd": 52.9,
+   "good": "Cheapest way to record guitar and voice",
+   "src": "https://equipboard.com/items/behringer-u-phoria-umc22",
+   "like": [
+    "focusrite-solo"
+   ]
+  },
+  {
+   "id": "shure-sm58",
+   "brand": "Shure",
+   "name": "SM58",
+   "kind": "mic",
+   "usd": 89,
+   "good": "Tough, reliable vocal mic",
+   "src": "https://equipboard.com/items/shure-sm58",
+   "like": []
+  },
+  {
+   "id": "shure-sm57",
+   "brand": "Shure",
+   "name": "SM57",
+   "kind": "mic",
+   "usd": 89,
+   "good": "Standard mic for guitar cabinets and instruments",
+   "src": "https://equipboard.com/items/shure-sm57",
+   "like": []
+  },
+  {
+   "id": "behringer-xm8500",
+   "brand": "Behringer",
+   "name": "Ultravoice XM8500",
+   "kind": "mic",
+   "usd": 19.9,
+   "good": "Very cheap dynamic vocal mic",
+   "src": "https://equipboard.com/items/behringer-ultravoice-xm8500",
+   "like": [
+    "shure-sm58"
+   ]
+  },
+  {
+   "id": "ath-m50x",
+   "brand": "Audio-Technica",
+   "name": "ATH-M50x",
+   "kind": "headphones",
+   "usd": 159,
+   "good": "Detailed closed monitors for practice and mixing",
+   "src": "https://equipboard.com/items/audio-technica-ath-m50x-professional-monitor-headphones",
+   "like": []
+  },
+  {
+   "id": "sony-mdr-7506",
+   "brand": "Sony",
+   "name": "MDR-7506",
+   "kind": "headphones",
+   "usd": 99.99,
+   "good": "Clear studio standard for tracking",
+   "src": "https://equipboard.com/items/sony-mdr-7506-professional-headphones",
+   "like": [
+    "ath-m50x"
+   ]
+  },
+  {
+   "id": "ath-m20x",
+   "brand": "Audio-Technica",
+   "name": "ATH-M20x",
+   "kind": "headphones",
+   "usd": 59,
+   "good": "Affordable closed-back practice headphones",
+   "src": "https://equipboard.com/items/audio-technica-ath-m20x",
+   "like": [
+    "ath-m50x"
+   ]
+  },
+  {
+   "id": "boss-katana-50",
+   "brand": "Boss",
+   "name": "Katana-50 Gen 3",
+   "kind": "amp",
+   "usd": 299.99,
+   "good": "Flexible modeling combo for home and rehearsal",
+   "src": "https://equipboard.com/items/boss-katana-50-gen-3",
+   "like": []
+  },
+  {
+   "id": "spark-mini",
+   "brand": "Positive Grid",
+   "name": "Spark Mini",
+   "kind": "amp",
+   "usd": 174,
+   "good": "Small battery practice amp with app tones",
+   "src": "https://equipboard.com/items/positive-grid-spark-mini-portable-combo-amp-black",
+   "like": [
+    "boss-katana-50"
+   ]
+  },
+  {
+   "id": "nux-mighty-plug-pro",
+   "brand": "NUX",
+   "name": "Mighty Plug Pro",
+   "kind": "amp",
+   "usd": 109,
+   "good": "Plug-in headphone amp for silent practice",
+   "src": "https://equipboard.com/items/nux-mighty-plug-pro-guitar-bass-modeling-headphone-amp-with-bluetooth-black",
+   "like": [
+    "boss-katana-50",
+    "spark-mini"
+   ]
+  }
+ ],
+ "rigs": [
+  {
+   "id": "hendrix-woodstock",
+   "artist": "Jimi Hendrix",
+   "song": "Woodstock (1969)",
+   "chain": [
+    "wah",
+    "fuzz",
+    "phaser",
+    "amp"
+   ],
+   "gear": [
+    "Vox wah",
+    "silicon Fuzz Face",
+    "Uni-Vibe"
+   ],
+   "note": "Wah into fuzz into Uni-Vibe, amps flat out; guitar volume shaped the sound.",
+   "src": "https://www.musicradar.com/news/fx-guru-roger-mayer-on-hendrix-anybody-can-buy-a-wah-and-just-make-it-go-wah-wah-wah-but-making-it-talk-is-something-else"
+  },
+  {
+   "id": "gilmour-comfortably-numb",
+   "artist": "David Gilmour",
+   "song": "Comfortably Numb",
+   "chain": [
+    "compressor",
+    "fuzz",
+    "amp"
+   ],
+   "gear": [
+    "MXR Dyna Comp",
+    "Electro-Harmonix Big Muff Pi",
+    "Hiwatt 100W head",
+    "Yamaha RA-200"
+   ],
+   "note": "Gain builds in moderate stages for sustain; rotating speaker runs beside the Hiwatt. Pedal order assumed.",
+   "src": "https://guitarworld.com/features/the-secrets-behind-david-gilmours-tone-on-pink-floyds-comfortably-numb"
+  },
+  {
+   "id": "cobain-teen-spirit",
+   "artist": "Kurt Cobain",
+   "song": "Smells Like Teen Spirit",
+   "chain": [
+    "distortion",
+    "chorus",
+    "amp"
+   ],
+   "gear": [
+    "Boss DS-1",
+    "Electro-Harmonix Small Clone",
+    "Mesa/Boogie Studio preamp"
+   ],
+   "note": "Clean amp, DS-1 for dirt. Chorus colours the verses and joins distortion later. Order assumed.",
+   "src": "https://www.guitarworld.com/features/the-secrets-behind-kurt-cobains-guitar-tone-on-nirvanas-smells-like-teen-spirit"
+  },
+  {
+   "id": "summers-walking-on-the-moon",
+   "artist": "Andy Summers",
+   "song": "Walking on the Moon",
+   "chain": [
+    "compressor",
+    "flanger",
+    "delay",
+    "amp"
+   ],
+   "gear": [
+    "MXR Dyna Comp",
+    "Electro-Harmonix Electric Mistress",
+    "Echoplex EP-3",
+    "Marshall JMP 1959 Super Lead"
+   ],
+   "note": "Compression fattens chords, the Mistress adds chorus-like colour, one 330ms echo repeat fills space.",
+   "src": "https://guitarworld.com/gear/tonal-recall-the-police-andy-summers"
+  },
+  {
+   "id": "srv-live",
+   "artist": "Stevie Ray Vaughan",
+   "song": "1980s live tone",
+   "chain": [
+    "wah",
+    "overdrive",
+    "amp"
+   ],
+   "gear": [
+    "Vox V846 wah",
+    "Ibanez TS9 Tube Screamer",
+    "Fender Vibroverb"
+   ],
+   "note": "Tube Screamer as a boost into loud Fender amps, with wah. Order assumed.",
+   "src": "https://guitarworld.com/magazine/blues-power-depth-guide-amps-and-effect-pedals-stevie-ray-vaughan-s-arsenal"
+  },
+  {
+   "id": "morello-ratm",
+   "artist": "Tom Morello",
+   "song": "Killing in the Name era",
+   "chain": [
+    "wah",
+    "phaser",
+    "eq",
+    "delay",
+    "amp"
+   ],
+   "gear": [
+    "Dunlop GCB95 Cry Baby",
+    "DigiTech Whammy WH-1",
+    "MXR Phase 90",
+    "DOD FX40B",
+    "Boss DD-3",
+    "Marshall JCM800 2205"
+   ],
+   "note": "Phaser intro, Whammy solos, EQ as volume boost, pedals in the amp's effects loop. Order assumed.",
+   "src": "https://neuraldsp.com/articles/tom-morello-pedalboard-and-amp-settings"
+  },
+  {
+   "id": "frusciante-californication",
+   "artist": "John Frusciante",
+   "song": "Californication era",
+   "chain": [
+    "wah",
+    "distortion",
+    "fuzz",
+    "chorus",
+    "amp"
+   ],
+   "gear": [
+    "Ibanez WH-10",
+    "Boss DS-2",
+    "Boss DS-1",
+    "Boss FZ-3",
+    "Boss CE-1",
+    "Marshall JTM-45",
+    "Marshall Super Bass"
+   ],
+   "note": "CE-1 mainly splits the signal to two amps; chorus usually off. Other pedal order assumed.",
+   "src": "https://www.groundguitar.com/tone-breakdown/john-frusciante-californication-rig/"
+  },
+  {
+   "id": "shields-loveless",
+   "artist": "Kevin Shields",
+   "song": "Loveless (To Here Knows When)",
+   "chain": [
+    "reverb",
+    "amp"
+   ],
+   "gear": [
+    "Yamaha SPX90",
+    "Vox AC30"
+   ],
+   "note": "Jazzmaster straight into SPX90 reverb, then recorded layers re-amped; the source flags parts as probable.",
+   "src": "https://www.gearnews.com/my-bloody-valentine-loveless-30-years-on-the-gear-and-how-to-glide/"
+  }
+ ]
+}

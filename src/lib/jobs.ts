@@ -1,6 +1,7 @@
 // Background AI jobs per song: stem separation, note transcription (tabs) and lyrics.
 import { useSyncExternalStore } from 'react';
 import { decodeBlob, runAnalysis, toMono } from './audio/decode';
+import { getReport, isCurrent, makeReport } from './mix/report';
 import { getAudio, getSong, getStems, patchSong, saveStems } from './store/library';
 import { getSettings } from './store/settings';
 import type { StemName } from './types';
@@ -17,11 +18,12 @@ export interface SongJobs {
   stems: Job;
   notes: Job;
   lyrics: Job;
+  report: Job;
 }
 type Kind = keyof SongJobs;
 
 const idle = (): Job => ({ state: 'idle', progress: null, label: '' });
-const fresh = (): SongJobs => ({ stems: idle(), notes: idle(), lyrics: idle() });
+const fresh = (): SongJobs => ({ stems: idle(), notes: idle(), lyrics: idle(), report: idle() });
 const jobs = new Map<string, SongJobs>();
 const listeners = new Set<() => void>();
 let version = 0;
@@ -96,6 +98,7 @@ export function runStems(id: string) {
       set(id, 'stems', { state: 'done', progress: 1, label: `Separated in ${Math.round(r.seconds)} s${r.webgpu ? ' (GPU)' : ''}` });
 
       // Cleaner tabs and lyrics from the isolated parts.
+      runReport(id);
       runStemNotes(id);
       const s = getSettings();
       if (s.lyricsEngine !== 'off') runLyrics(id);
@@ -174,12 +177,28 @@ export function runLyrics(id: string) {
   });
 }
 
+// ---------- Tone, mix and master readings ----------
+export function runReport(id: string) {
+  if (busy(getJobs(id).report)) return;
+  set(id, 'report', { state: 'queued', progress: 0, label: 'Waiting for other jobs', error: undefined });
+  enqueue(async () => {
+    try {
+      set(id, 'report', { state: 'running', progress: 0, label: 'Listening to the mix' });
+      await makeReport(id, (p, label) => set(id, 'report', { progress: p, label }));
+      set(id, 'report', { state: 'done', progress: 1, label: 'Ready' });
+    } catch (err: any) {
+      set(id, 'report', { state: 'error', progress: null, label: 'Failed', error: String(err?.message ?? err) });
+    }
+  });
+}
+
 /** Start whatever the song is still missing. */
 export async function ensureJobs(id: string) {
   const song = await getSong(id);
   if (!song) return;
   const s = getSettings();
   const j = getJobs(id);
+  if (j.report.state === 'idle' && !isCurrent(await getReport(id), song.stems?.createdAt ?? null)) runReport(id);
   if (!song.stems && s.autoStems && j.stems.state === 'idle') {
     runStems(id); // also queues stem tabs + vocal lyrics afterwards
     return;

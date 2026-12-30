@@ -1,10 +1,12 @@
 import { createStore, del, get, set, values } from 'idb-keyval';
 import { useEffect, useState } from 'react';
 import type { Song, StemName } from '../types';
+import { forgetSong } from './setlists';
 
 const songs = createStore('riffscan-songs', 'songs');
 const audio = createStore('riffscan-audio', 'audio');
 const stemStore = createStore('riffscan-stems', 'stems');
+const reportStore = createStore('riffscan-reports', 'reports');
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
@@ -35,6 +37,8 @@ export async function deleteSong(id: string) {
   await del(id, songs);
   await del(id, audio);
   await del(id, stemStore);
+  await forgetSong(id);
+  await del(id, reportStore);
   emit();
 }
 

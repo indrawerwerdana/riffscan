@@ -3,11 +3,14 @@ import { hasWebGPU } from '../lib/stems/separate';
 import { Icon } from '../components/Icon';
 import { testGroqKey } from '../lib/ai/coach';
 import { DEFAULT_SETTINGS, updateSettings, useSettings } from '../lib/store/settings';
+import { setTheme } from '../lib/theme';
 
 const LANGS: [string, string][] = [
   ['auto', 'Detect automatically'], ['id', 'Indonesian'], ['en', 'English'], ['ms', 'Malay'], ['ja', 'Japanese'], ['ko', 'Korean'],
   ['zh', 'Chinese'], ['es', 'Spanish'], ['pt', 'Portuguese'], ['fr', 'French'], ['de', 'German'], ['tl', 'Tagalog'], ['th', 'Thai'], ['vi', 'Vietnamese'],
 ];
+
+const THEMES = [['dark', 'Dark', 'moon'], ['light', 'Light', 'sun'], ['auto', 'Same as device', 'settings']] as const;
 
 export function SettingsPage() {
   const s = useSettings();
@@ -36,12 +39,21 @@ export function SettingsPage() {
         <h1 className="page-title">Settings</h1>
       </header>
       <div className="grid">
+        <section className="card span-12 switch-row" style={{ flexWrap: 'wrap' }} aria-labelledby="th-t">
+          <div>
+            <h2 className="card-title" id="th-t">Appearance</h2>
+            <p className="card-sub">Light is easier to read in a bright room</p>
+          </div>
+          <div className="seg" role="group" aria-labelledby="th-t">
+            {THEMES.map(([id, label, icon]) => <button key={id} type="button" aria-pressed={s.theme === id} onClick={() => setTheme(id)}><Icon name={icon} size={16} /> {label}</button>)}
+          </div>
+        </section>
         <section className="card span-7" aria-labelledby="groq-t">
           <div className="card-head">
             <span className="card-icon"><Icon name="spark" /></span>
             <div>
               <h2 className="card-title" id="groq-t">Groq (optional)</h2>
-              <p className="card-sub">Faster, more accurate lyrics and the AI practice coach</p>
+              <p className="card-sub">Faster lyrics, the practice coach and AI gear search</p>
             </div>
           </div>
           <div className="steps">
@@ -54,7 +66,7 @@ export function SettingsPage() {
               <label htmlFor="gk">Groq API key</label>
               <div className="row">
                 <input id="gk" className="input" type="password" autoComplete="off" spellCheck={false} placeholder="gsk_…" value={key} onChange={(e) => setKey(e.target.value)} style={{ flex: '1 1 260px' }} />
-                <button type="button" className="pill lime" onClick={saveKey}>Save</button>
+                <button type="button" className="pill accent" onClick={saveKey}>Save</button>
                 {s.groqKey && <button type="button" className="pill" onClick={() => { setKey(''); updateSettings({ groqKey: '' }); setStatus(''); }}>Remove</button>}
               </div>
               {status === 'checking' && <span className="note">Checking the key…</span>}
@@ -62,7 +74,7 @@ export function SettingsPage() {
               {status === 'bad' && <span className="error">Groq didn't accept this key (or the browser blocked the request). Check it and try again.</span>}
             </div>
             <p className="note" style={{ margin: 0 }}>
-              The key is stored only in this browser. When Groq is used, the song's audio (for lyrics) or the song summary (for the coach) is sent to Groq. Everything else runs on your device.
+              The key is stored only in this browser. When Groq is used, the song's audio (for lyrics), the song summary (for the coach) or your question (for gear search) is sent to Groq. Everything else runs on your device.
             </p>
             <div className="row">
               <div className="field" style={{ flex: '1 1 200px' }}>
@@ -145,7 +157,7 @@ export function SettingsPage() {
             <span className="chip">Stems — Demucs v4 via demucs-js + ONNX Runtime Web (on device)</span>
             <span className="chip">Notes → tabs — Spotify Basic Pitch (on device)</span>
             <span className="chip">Lyrics — OpenAI Whisper via transformers.js (on device) or Groq</span>
-            <span className="chip">Coach — open-weight LLM on Groq</span>
+            <span className="chip">Coach and gear search — open-weight LLM on Groq</span>
           </div>
         </section>
       </div>
