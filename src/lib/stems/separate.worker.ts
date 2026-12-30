@@ -189,6 +189,8 @@ self.onmessage = async (e: MessageEvent<InMsg>) => {
     }
     post({ type: 'done', stems: out, peaks, seconds: (performance.now() - t0) / 1000, webgpu: !!adapter, nanCount }, Object.values(out));
   } catch (err: any) {
-    post({ type: 'error', message: String(err?.message ?? err) });
+    const why = String(err?.message ?? err);
+    console.error(err);
+    post({ type: 'error', message: /backend|wasm/i.test(why) ? "The AI engine couldn't start. Reload the page and try again. If it keeps failing, try Chrome or Edge on a computer." : why });
   }
 };

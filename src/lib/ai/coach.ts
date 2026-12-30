@@ -55,7 +55,8 @@ export async function askCoach(song: Song, transpose: number, history: ChatMsg[]
     body: JSON.stringify({
       model: s.groqChatModel,
       temperature: 0.5,
-      max_tokens: 500,
+      max_completion_tokens: 1400, // reasoning models spend part of this on thinking
+      ...(s.groqChatModel.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}),
       messages: [{ role: 'system', content: system }, ...history.slice(-8)],
     }),
   });

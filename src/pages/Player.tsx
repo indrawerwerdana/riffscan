@@ -1,29 +1,38 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Coach } from '../components/Coach';
-import { StemsCard } from '../components/Stems';
 import { FretDiagram, PianoDiagram } from '../components/Diagrams';
-import { Icon } from '../components/Icon';
-import { Timeline } from '../components/Timeline';
-import { Transport } from '../components/Transport';
-import { DrumView, GridView, SheetView, TabView } from '../components/Views';
+import { Icon, type IconName } from '../components/Icon';
+import { Mix } from '../components/Mix';
+import { Pane } from '../components/Pane';
+import { Structure } from '../components/Structure';
+import { Tone } from '../components/Tone';
+import { Tracks } from '../components/Tracks';
+import { CapoPane, TransposePane } from '../components/Transpose';
+import { MAX_ZOOM, Transport, Zoom } from '../components/Transport';
+import { DrumView, GridView, JobNotice, SheetView, TabView } from '../components/Views';
 import { useEngine, useEngineFor } from '../lib/audio/engine';
+import { MAX_SHIFT } from '../lib/dsp/pitchshift';
 import { download, exportMidi, safeName } from '../lib/export/files';
-import { ensureJobs, useJobs } from '../lib/jobs';
+import { ensureJobs, runReport, useJobs } from '../lib/jobs';
+import { isCurrent, useReport } from '../lib/mix/report';
 import { buildSheet, chordAt, getBars, indexAt, sheetToText, simplifyChords } from '../lib/music/structure';
 import { chordLabel, keyLabel, prefersFlats, suggestCapo } from '../lib/music/theory';
-import { deleteSong, getAudio, getStems, patchSong, useSong } from '../lib/store/library';
+import { SONG_TUNINGS, tuningOf } from '../lib/music/tunings';
+import { deleteSong, deleteStems, getAudio, getStems, patchSong, useSong } from '../lib/store/library';
 import { updateSettings, useSettings } from '../lib/store/settings';
 import type { Song } from '../lib/types';
 import { navigate } from '../router';
 
-type View = 'sheet' | 'grid' | 'guitar' | 'bass' | 'drums';
-const VIEWS: [View, string, string][] = [
-  ['sheet', 'Chords & lyrics', 'lyrics'],
-  ['grid', 'Chord grid', 'grid'],
-  ['guitar', 'Guitar tab', 'guitar'],
-  ['bass', 'Bass tab', 'wave'],
-  ['drums', 'Drums', 'drum'],
+type View = 'tracks' | 'structure' | 'chords' | 'tabs' | 'tone' | 'mix';
+const VIEWS: [View, string, IconName][] = [
+  ['tracks', 'Tracks', 'timeline'],
+  ['structure', 'Structure', 'grid'],
+  ['chords', 'Chords', 'lyrics'],
+  ['tabs', 'Tabs', 'guitar'],
+  ['tone', 'Tone', 'knobs'],
+  ['mix', 'Mix', 'sliders'],
 ];
+const SPEEDS = [0.5, 0.75, 1, 1.25];
 
 export function Player({ id }: { id: string }) {
   const rawSong = useSong(id);
@@ -41,13 +50,24 @@ export function Player({ id }: { id: string }) {
   const engine = useEngineFor(blob);
   useEngine(engine);
   const jobs = useJobs(id);
-  const [view, setView] = useState<View>('sheet');
+  const report = useReport(id);
+  const [view, setView] = useState<View>('tracks');
+  const [asked, setSheet] = useState<'sheet' | 'grid' | null>(null);
+  const [part, setPart] = useState<'guitar' | 'bass' | 'drums'>('guitar');
+  const [picked, setZoom] = useState<number | null>(null);
   const [inst, setInst] = useState<'guitar' | 'uke' | 'piano'>('guitar');
-  const [transpose, setTransposeRaw] = useState(0);
   const [renaming, setRenaming] = useState(false);
   const [menu, setMenu] = useState(false);
 
   const a = song?.analysis;
+  const sheet = asked ?? (song?.lyrics ? 'sheet' : 'grid'); // without lyrics there is nothing to read or print on the sheet
+  // The whole song fits a wide screen. On a phone, start with about 20 seconds so chord names stay readable.
+  const zoom = picked ?? (window.innerWidth < 860 ? Math.max(1, Math.min(MAX_ZOOM, (a?.duration ?? 0) / 20)) : 1);
+  const transpose = song?.transpose ?? 0;
+  const chartOnly = !!song?.chartOnly;
+  useEffect(() => {
+    engine?.setPitch(chartOnly ? 0 : transpose);
+  }, [engine, transpose, chartOnly]);
   const bars = useMemo(() => (a ? getBars(a) : []), [a]);
   useEffect(() => {
     if (engine && a) {
@@ -73,29 +93,46 @@ export function Player({ id }: { id: string }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (!engine || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.code === 'Space') {
-        e.preventDefault();
-        engine.toggle();
-      }
+      const el = e.target as HTMLElement;
+      if (!engine || !a || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(el?.tagName)) return;
+      const k = e.key.toLowerCase();
+      if (e.code === 'Space') engine.toggle();
+      else if (k === 'arrowleft') engine.seek(engine.time - 5);
+      else if (k === 'arrowright') engine.seek(engine.time + 5);
+      else if (k === 'm') engine.setMetronome(!engine.metronome);
+      else if (k === 'l') {
+        const s = a.sections.find((x) => engine.time >= x.start && engine.time < x.end);
+        engine.setLoop(engine.loop || !s ? null : { start: s.start, end: s.end });
+      } else return;
+      e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [engine]);
+  }, [engine, a]);
+  useEffect(() => {
+    if (!menu) return;
+    const shut = (e: Event) => (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as HTMLElement).closest('.menu-wrap')) && setMenu(false);
+    window.addEventListener('pointerdown', shut);
+    window.addEventListener('keydown', shut);
+    return () => {
+      window.removeEventListener('pointerdown', shut);
+      window.removeEventListener('keydown', shut);
+    };
+  }, [menu]);
 
   if (song === undefined || blob === undefined) return <div className="empty">Loading…</div>;
   if (!song || !a) {
     return (
       <div className="empty">
-        <p>This song isn't in your library.</p>
+        <p>This song isn't in your songbook.</p>
         <a className="pill" href="#/">Scan a song</a>
       </div>
     );
   }
   if (!engine) return <div className="empty">{blob === null ? 'The audio for this song is missing.' : 'Preparing audio…'}</div>;
 
-  const setTranspose = (n: number) => setTransposeRaw(Math.max(-11, Math.min(11, n)));
+  const setTranspose = (n: number) => patchSong(song.id, { transpose: Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, n)) });
+  const tuning = tuningOf(song.tuning);
   const flats = prefersFlats({ ...a.key, tonic: a.key.tonic + transpose });
   const t = engine.time;
   const ci = chordAt(a, t);
@@ -106,10 +143,9 @@ export function Player({ id }: { id: string }) {
   const beatIdx = indexAt(a.beats, t);
   const beatInBar = beatIdx < 0 ? -1 : (((beatIdx - a.downbeat) % 4) + 4) % 4;
   const si = Math.max(0, a.sections.findIndex((s) => t >= s.start && t < s.end));
-  const capo = suggestCapo(a.chords.map((c) => ({ chord: c, start: c.start, end: c.end })), a.key, transpose);
+  const capo = suggestCapo(a.chords.map((c) => ({ chord: c, start: c.start, end: c.end })), a.key, transpose + tuning.shape);
   const shown = chord.root >= 0 ? chord : next ?? chord;
-  const shapeChord = shown.root < 0 ? shown : inst === 'piano' ? { ...shown, root: shown.root + transpose } : { ...shown, root: shown.root + transpose - capo.capo };
-  const prog = Math.min(1, (t - chord.start) / Math.max(0.01, chord.end - chord.start));
+  const shapeChord = shown.root < 0 ? shown : inst === 'piano' ? { ...shown, root: shown.root + transpose } : { ...shown, root: shown.root + transpose + tuning.shape - capo.capo };
 
   // Chord usage (top 6 by time).
   const usage = (() => {
@@ -127,7 +163,7 @@ export function Player({ id }: { id: string }) {
     engine.setLoop({ start: s.start, end: s.end });
   };
   const loopLabel = engine.loop
-    ? a.sections.find((s) => Math.abs(s.start - engine.loop!.start) < 0.05 && Math.abs(s.end - engine.loop!.end) < 0.05)?.label ?? 'A–B loop'
+    ? a.sections.find((s) => Math.abs(s.start - engine.loop!.start) < 0.05 && Math.abs(s.end - engine.loop!.end) < 0.05)?.label ?? 'Selection'
     : '';
 
   const exportSheet = () => {
@@ -145,203 +181,170 @@ export function Player({ id }: { id: string }) {
     setMenu(false);
   };
 
+  const ready = isCurrent(report ?? undefined, song.stems?.createdAt ?? null) ? report! : null;
+  const close = (fn: () => void) => () => { setMenu(false); fn(); };
+  const instName = inst === 'uke' ? 'ukulele' : inst;
+
   return (
     <>
-      <nav className="crumbs" aria-label="Breadcrumb">
-        <a href="#/library">Library</a> <span aria-hidden="true">→</span> <span>{song.source.platform ?? (song.source.type === 'file' ? 'Upload' : song.source.type === 'mic' ? 'Recording' : 'Tab capture')}</span>
-      </nav>
-      <header className="page-head">
-        <button type="button" className="icon-btn" onClick={() => navigate('#/library')} aria-label="Back to library"><Icon name="arrowLeft" /></button>
-        {renaming ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const v = (new FormData(e.currentTarget).get('title') as string).trim();
-              if (v) patchSong(song.id, { title: v });
-              setRenaming(false);
-            }}
-            className="row"
-          >
-            <label htmlFor="title" className="sr-only">Song title</label>
-            <input id="title" name="title" className="input" defaultValue={song.title} autoFocus style={{ fontSize: 24, minWidth: 260 }} />
-            <button className="pill lime" type="submit">Save</button>
-          </form>
-        ) : (
-          <h1 className="page-title">{song.title}</h1>
-        )}
-        {!renaming && <button type="button" className="icon-btn sm" onClick={() => setRenaming(true)} aria-label="Rename song"><Icon name="edit" size={15} /></button>}
-        <div className="head-actions">
-          <JobChip label="Stems" job={jobs.stems} done={!!song.stems} />
-          <JobChip label="Tabs" job={jobs.notes} done={!!(song.notes || song.stemNotes)} />
-          <JobChip label="Lyrics" job={jobs.lyrics} done={!!song.lyrics} />
-          <div style={{ position: 'relative' }}>
-            <button type="button" className="pill" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="download" /> Export</button>
-            {menu && (
-              <div className="card" style={{ position: 'absolute', right: 0, top: 46, zIndex: 30, padding: 8, display: 'flex', flexDirection: 'column', gap: 4, minWidth: 220 }}>
-                <button type="button" className="pill ghost" onClick={exportSheet}>Chord sheet (.txt)</button>
-                <button type="button" className="pill ghost" onClick={() => { setView('sheet'); setMenu(false); setTimeout(() => window.print(), 100); }}>Print / save as PDF</button>
-                <button type="button" className="pill ghost" onClick={() => { exportMidi(song, transpose); setMenu(false); }}>MIDI (notes + chords)</button>
-                {song.stems && (
-                  <button type="button" className="pill ghost" onClick={async () => { const b = await getStems(song.id); if (b) for (const [k, v] of Object.entries(b)) download(`${safeName(song.title)}-${k}.mp3`, v); setMenu(false); }}>
-                    Stems (4 × MP3)
-                  </button>
-                )}
-                <button type="button" className="pill ghost" onClick={() => { download(`${safeName(song.title)}.json`, JSON.stringify({ ...song }, null, 1), 'application/json'); setMenu(false); }}>Analysis (.json)</button>
-                <button type="button" className="pill ghost" style={{ color: 'var(--warn)' }} onClick={async () => { if (confirm('Delete this song from your library?')) { await deleteSong(song.id); navigate('#/library'); } }}>
-                  <Icon name="trash" /> Delete song
-                </button>
-              </div>
-            )}
-          </div>
+      <header className="studio-top">
+        <div className="left">
+          <a className="icon-btn" href="#/library" aria-label="Back to songs"><Icon name="chevronLeft" size={20} /></a>
+          {renaming ? (
+            <form
+              className="row"
+              style={{ flexWrap: 'nowrap' }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const v = (new FormData(e.currentTarget).get('title') as string).trim();
+                if (v) patchSong(song.id, { title: v });
+                setRenaming(false);
+              }}
+            >
+              <label htmlFor="title" className="sr-only">Song title</label>
+              <input id="title" name="title" className="input" defaultValue={song.title} autoFocus />
+              <button className="pill accent" type="submit">Save</button>
+            </form>
+          ) : (
+            <div className="menu-wrap">
+              <h1 style={{ margin: 0 }}>
+                <button type="button" className="song-menu" aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu(!menu)}><span>{song.title}</span><Icon name="down" size={18} /></button>
+              </h1>
+              {menu && (
+                <div className="menu">
+                  <button type="button" onClick={close(() => setRenaming(true))}><Icon name="edit" /> Rename</button>
+                  <hr />
+                  <button type="button" onClick={close(exportSheet)}><Icon name="note" /> Chord sheet (.txt)</button>
+                  <button type="button" onClick={close(() => { setView('chords'); if (!song.lyrics) setSheet('grid'); setTimeout(() => window.print(), 150); })}><Icon name="printer" /> Print or save as PDF</button>
+                  <button type="button" onClick={close(() => exportMidi(song, transpose))}><Icon name="notes" /> MIDI, notes and chords</button>
+                  {song.stems && <button type="button" onClick={close(async () => { const p = await getStems(song.id); if (p) for (const [k, v] of Object.entries(p)) download(`${safeName(song.title)}-${k}.mp3`, v); })}><Icon name="download" /> Separate tracks (4 MP3)</button>}
+                  <button type="button" onClick={close(() => download(`${safeName(song.title)}.json`, JSON.stringify({ ...song }, null, 1), 'application/json'))}><Icon name="copy" /> Analysis (.json)</button>
+                  <hr />
+                  {song.stems && <button type="button" onClick={close(async () => { if (confirm('Remove the separate tracks from this song? You can split it again later.')) { engine.setStems(null); await deleteStems(song.id); } })}><Icon name="close" /> Remove separate tracks</button>}
+                  <button type="button" className="danger" onClick={close(async () => { if (confirm(`Delete “${song.title}” from your songs? This can't be undone.`)) { await deleteSong(song.id); navigate('#/library'); } })}><Icon name="trash" /> Delete song</button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <div className="view-tabs" role="tablist" aria-label="Song views">
+          {VIEWS.map(([v, label, icon]) => (
+            <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}><Icon name={icon} size={18} />{label}</button>
+          ))}
+        </div>
+        <div className="right">
+          <JobChip label="Tracks" job={jobs.stems} />
+          <JobChip label="Tabs" job={jobs.notes} />
+          <JobChip label="Lyrics" job={jobs.lyrics} />
+          <a className="pill accent" href={`#/practice/${song.id}`}><Icon name="target" /> Practice</a>
         </div>
       </header>
 
       <div className="print-only">
         <h1>{song.title}</h1>
-        <p>Key: {keyLabel(a.key, transpose)} · {Math.round(a.bpm)} BPM{capo.capo ? ` · Capo ${capo.capo}` : ''}</p>
+        <p>Key: {keyLabel(a.key, transpose)} · {Math.round(a.bpm)} BPM{capo.capo ? ` · Capo ${capo.capo}` : ''}{tuning.id !== 'standard' ? ` · ${tuning.name}` : ''}</p>
       </div>
 
-      <div className="grid">
-        {/* Now playing */}
-        <section className="card lime span-4" aria-labelledby="now-t">
-          <div className="card-head">
-            <span className="card-icon"><Icon name="wave" /></span>
-            <div>
-              <h2 className="card-title" id="now-t">Now playing</h2>
-              <p className="card-sub">{a.sections[si]?.label} · bar {bars[bi] ? bars[bi].index + 1 : 1}</p>
+      <div className="studio-body">
+        <div className="studio-main">
+          {view === 'tracks' && (
+            <div className={`row between no-print ${song.stems ? '' : 'only-narrow'}`}>
+              <p className="note" style={{ margin: 0 }}>Click a track to jump. Drag across it to loop a part.</p>
+              {song.stems && <div className="seg" role="group" aria-label="What you hear">
+                <button type="button" aria-pressed={engine.mode === 'stems'} onClick={() => engine.setMode('stems')}>Separate tracks</button>
+                <button type="button" aria-pressed={engine.mode === 'mix'} onClick={() => engine.setMode('mix')}>Original</button>
+              </div>}
+              <Zoom zoom={zoom} setZoom={setZoom} />
             </div>
-          </div>
-          <div className="row" style={{ alignItems: 'flex-end', justifyContent: 'space-between' }}>
-            <div className="now-chord" aria-live="polite">{chord.root >= 0 ? chordLabel(chord, transpose, flats) : '—'}</div>
-            <div style={{ textAlign: 'right' }}>
-              <div className="stat-label">Next</div>
-              <div className="next-chord">{next ? chordLabel(next, transpose, flats) : '—'}</div>
-              <div className="stat-label">in {Math.max(0, (next?.start ?? a.duration) - t).toFixed(1)}s</div>
-            </div>
-          </div>
-          <div className="row" style={{ marginTop: 16, justifyContent: 'space-between' }}>
-            <div className="beats" aria-label={`Beat ${beatInBar + 1}`}>
-              {[0, 1, 2, 3].map((b) => (
-                <span key={b} className={`beat ${b === beatInBar ? 'on' : ''} ${b === 0 ? 'down' : ''}`}>{b + 1}</span>
-              ))}
-            </div>
-          </div>
-          <div className="bar-track" style={{ marginTop: 14 }}>
-            <div className="bar-fill" style={{ width: `${prog * 100}%` }} />
-          </div>
-        </section>
+          )}
+          <Tracks song={song} engine={engine} jobs={jobs} zoom={zoom} chordIdx={ci} sectionIdx={si} transpose={transpose} flats={flats} compact={view !== 'tracks'} fine={ready?.fine} loud={ready?.stems} />
 
-        {/* Song DNA */}
-        <section className="card span-4" aria-labelledby="dna-t">
-          <div className="card-head">
-            <span className="card-icon"><Icon name="info" /></span>
-            <h2 className="card-title" id="dna-t">Song DNA</h2>
-          </div>
-          <div className="row" style={{ gap: 22, alignItems: 'flex-start' }}>
-            <div>
-              <div className="stat-label">Key</div>
-              <div className="stat-big" style={{ fontSize: 30 }}>{keyLabel(a.key, transpose)}</div>
-            </div>
-            <div>
-              <div className="stat-label">Tempo</div>
-              <div className="stat-big" style={{ fontSize: 30 }}>{Math.round(a.bpm)}<small> bpm</small></div>
-            </div>
-            <div>
-              <div className="stat-label">Capo</div>
-              <div className="stat-big" style={{ fontSize: 30 }}>{capo.capo || '—'}</div>
-            </div>
-          </div>
-          <div className="seg" role="group" aria-label="Chord detail" style={{ marginTop: 10 }}>
-            <button type="button" aria-pressed={!simple} onClick={() => updateSettings({ simpleChords: false })}>Full chords</button>
-            <button type="button" aria-pressed={simple} onClick={() => updateSettings({ simpleChords: true })}>Simple</button>
-          </div>
-          <p className="card-sub" style={{ margin: '8px 0 32px' }}>
-            4/4 · tuning {a.tuningCents >= 0 ? '+' : ''}{a.tuningCents}¢{capo.capo ? ` · capo ${capo.capo} = ${capo.shapesKey}` : ''}
-          </p>
-          <div className="usage" aria-label="Most used chords">
-            {usage.map((u) => (
-              <div className="usage-col" key={u.n} style={{ height: '100%', justifyContent: 'flex-end' }}>
-                {u.n === curName && <span className="usage-tag" style={{ top: `calc(${(1 - u.h) * 78}% - 26px)` }}>now</span>}
-                <div className={`usage-bar ${u.n === curName ? 'on' : ''}`} style={{ height: `${Math.max(10, u.h * 78)}%` }} />
-                <span className="usage-name">{u.n}</span>
+          <div role="tabpanel" aria-label={VIEWS.find(([v]) => v === view)![1]}>
+            {view === 'structure' && <Structure song={song} engine={engine} sectionIdx={si} transpose={transpose} flats={flats} loud={ready?.stems} />}
+            {view === 'chords' && (
+              <div className="stack" style={{ gap: 14 }}>
+                <div className="sub-tabs no-print" role="group" aria-label="Chord view">
+                  <button type="button" className={`pill ${sheet === 'sheet' ? 'is-on' : ''}`} aria-pressed={sheet === 'sheet'} onClick={() => setSheet('sheet')}>Lyrics and chords</button>
+                  <button type="button" className={`pill ${sheet === 'grid' ? 'is-on' : ''}`} aria-pressed={sheet === 'grid'} onClick={() => setSheet('grid')}>Bar by bar</button>
+                </div>
+                {sheet === 'sheet' ? <SheetView song={song} engine={engine} transpose={transpose} flats={flats} jobs={jobs} /> : <GridView song={song} bars={bars} barIdx={bi} engine={engine} transpose={transpose} flats={flats} />}
               </div>
-            ))}
+            )}
+            {view === 'tabs' && (
+              <div className="stack" style={{ gap: 14 }}>
+                <div className="sub-tabs no-print" role="group" aria-label="Instrument">
+                  {(['guitar', 'bass', 'drums'] as const).map((k) => <button key={k} type="button" className={`pill ${part === k ? 'is-on' : ''}`} aria-pressed={part === k} onClick={() => setPart(k)}><Icon name={k === 'drums' ? 'drum' : k} /> {k[0].toUpperCase() + k.slice(1)}</button>)}
+                </div>
+                {part === 'drums' ? <DrumView song={song} bars={bars} barIdx={bi} engine={engine} /> : <TabView song={song} bars={bars} barIdx={bi} engine={engine} kind={part} jobs={jobs} transpose={transpose} />}
+              </div>
+            )}
+            {(view === 'tone' || view === 'mix') && !ready && (report === undefined ? <div className="empty">Loading…</div> : <JobNotice job={jobs.report} what="the tone and the mix" verb="Read" onRun={() => runReport(song.id)} />)}
+            {view === 'tone' && ready && <Tone song={song} report={ready} engine={engine} sectionIdx={si} />}
+            {view === 'mix' && ready && <Mix song={song} report={ready} engine={engine} />}
           </div>
-        </section>
+        </div>
 
-        {/* Chord shape */}
-        <section className="card lavender span-4" aria-labelledby="shape-t">
-          <div className="card-head">
-            <div>
-              <h2 className="card-title" id="shape-t">How to play {chordLabel(shown, transpose, flats)}</h2>
-              <p className="card-sub">{inst === 'piano' ? 'Highlighted keys' : capo.capo ? `Capo ${capo.capo} · shape ${chordLabel(shapeChord)}` : 'Standard tuning'}</p>
+        <aside className="inspector" aria-label="Song details">
+          <Pane title="Now playing">
+            <div className="row between" style={{ alignItems: 'flex-end', flexWrap: 'nowrap' }}>
+              <div className="now-chord">{chord.root >= 0 ? chordLabel(chord, transpose, flats) : '–'}</div>
+              <div style={{ textAlign: 'right', flex: 'none' }}>
+                <div className="stat-label">Next in {Math.max(0, (next?.start ?? a.duration) - t).toFixed(1)} s</div>
+                <div className="next-chord">{next ? chordLabel(next, transpose, flats) : '–'}</div>
+              </div>
             </div>
-            <div className="tools" role="group" aria-label="Instrument">
-              {(['guitar', 'uke', 'piano'] as const).map((k) => (
-                <button key={k} type="button" className="icon-btn sm" aria-pressed={inst === k} onClick={() => setInst(k)} aria-label={k === 'uke' ? 'Ukulele' : k[0].toUpperCase() + k.slice(1)} title={k}>
-                  <Icon name={k} size={16} />
-                </button>
-              ))}
+            <div className="beats" aria-hidden="true">{[0, 1, 2, 3].map((b) => <span key={b} className={`beat ${b === beatInBar ? 'on' : ''} ${b === 0 ? 'down' : ''}`}>{b + 1}</span>)}</div>
+            <div className="seg wide" role="group" aria-label="Instrument">
+              {(['guitar', 'uke', 'piano'] as const).map((k) => <button key={k} type="button" aria-pressed={inst === k} onClick={() => setInst(k)}>{k === 'uke' ? 'Ukulele' : k[0].toUpperCase() + k.slice(1)}</button>)}
             </div>
-          </div>
-          {inst === 'piano' ? <div style={{ paddingTop: 30 }}><PianoDiagram chord={shapeChord} flats={flats} /></div> : <FretDiagram chord={shapeChord} instrument={inst} />}
-        </section>
-
-        {/* Timeline */}
-        <section className="card span-12" aria-labelledby="tl-t">
-          <div className="card-head">
-            <span className="card-icon"><Icon name="wave" /></span>
-            <div>
-              <h2 className="card-title" id="tl-t">Timeline</h2>
-              <p className="card-sub">Click to jump · drag across the waveform to loop a part</p>
+            {inst === 'piano' ? <PianoDiagram chord={shapeChord} flats={flats} /> : <FretDiagram chord={shapeChord} instrument={inst} />}
+            <p className="note" style={{ margin: 0, textAlign: 'center' }}>{chordLabel(shown, transpose, flats)} on {instName}{inst !== 'piano' && (capo.capo || tuning.shape) ? `: ${chordLabel(shapeChord)} shape${capo.capo ? `, capo ${capo.capo}` : ''}` : ''}</p>
+          </Pane>
+          <Pane title="Key and transpose">
+            <TransposePane musicKey={a.key} value={transpose} onChange={setTranspose} chartOnly={chartOnly} onChartOnly={(v) => patchSong(song.id, { chartOnly: v })} failed={engine.pitchFailed} drumsApart={engine.mode === 'stems'} />
+          </Pane>
+          <Pane title="Playback">
+            <div className="kv">
+              <span><span className="k">Tempo</span> {Math.round(a.bpm * engine.rate)}</span>
+              <span><span className="k">Bar</span> {bars[bi] ? Math.max(1, bars[bi].index + 1) : 1} of {bars.filter((x) => x.index >= 0).length}</span>
             </div>
-            <div className="tools">
-              {engine.loop && <button type="button" className="pill sm" onClick={() => engine.setLoop(null)}><Icon name="close" size={14} /> Clear loop</button>}
+            <div className="seg wide" role="group" aria-label="Speed">{SPEEDS.map((x) => <button key={x} type="button" aria-pressed={Math.abs(engine.rate - x) < 0.01} onClick={() => engine.setRate(x)}>{x}×</button>)}</div>
+            <div className="box"><Icon name="volume" /><input type="range" min={0} max={1} step={0.01} value={engine.volume} aria-label="Song volume" style={{ ['--p' as any]: `${engine.volume * 100}%` }} onChange={(e) => engine.setVolume(+e.target.value)} /></div>
+            <label className="switch-row"><span>Reduce vocals</span><input type="checkbox" className="switch" checked={engine.vocalsReduced} onChange={(e) => engine.setVocalsReduced(e.target.checked)} /></label>
+            <label className="switch-row"><span>Metronome</span><input type="checkbox" className="switch" checked={engine.metronome} onChange={(e) => engine.setMetronome(e.target.checked)} /></label>
+          </Pane>
+          <Pane title="Capo and tuning">
+            <CapoPane song={song} transpose={transpose} />
+            <div className="field">
+              <label htmlFor="tuning">Your tuning for this song</label>
+              <select id="tuning" className="input" value={tuning.id} onChange={(e) => patchSong(song.id, { tuning: e.target.value })}>
+                {SONG_TUNINGS.map((x) => <option key={x.id} value={x.id}>{x.id === 'standard' ? 'Standard tuning' : x.name}</option>)}
+              </select>
             </div>
-          </div>
-          <Timeline a={a} engine={engine} chordIdx={ci} sectionIdx={si} transpose={transpose} flats={flats} />
-        </section>
-
-        <StemsCard song={song} engine={engine} jobs={jobs} />
-
-        {/* Workspace */}
-        <section className="card span-8 print-keep" aria-labelledby="ws-t">
-          <div className="card-head" style={{ flexWrap: 'wrap' }}>
-            <h2 className="sr-only" id="ws-t">Transcription</h2>
-            <div className="tabs no-print" role="tablist" aria-label="Transcription view">
-              {VIEWS.map(([v, label, icon]) => (
-                <button key={v} type="button" role="tab" aria-selected={view === v} className={`pill sm ${view === v ? 'is-on' : ''}`} onClick={() => setView(v)}>
-                  <Icon name={icon} size={15} /> {label}
-                </button>
-              ))}
+          </Pane>
+          <Pane title="Chords in this song">
+            <div className="seg wide" role="group" aria-label="Chord detail">
+              <button type="button" aria-pressed={!simple} onClick={() => updateSettings({ simpleChords: false })}>Full</button>
+              <button type="button" aria-pressed={simple} onClick={() => updateSettings({ simpleChords: true })}>Simple</button>
             </div>
-          </div>
-          {view === 'sheet' && <SheetView song={song} engine={engine} transpose={transpose} flats={flats} jobs={jobs} />}
-          {view === 'grid' && <GridView song={song} bars={bars} barIdx={bi} engine={engine} transpose={transpose} flats={flats} />}
-          {(view === 'guitar' || view === 'bass') && <TabView song={song} bars={bars} barIdx={bi} engine={engine} kind={view} jobs={jobs} />}
-          {view === 'drums' && <DrumView song={song} bars={bars} barIdx={bi} engine={engine} />}
-        </section>
-
-        <Coach song={song} transpose={transpose} onOpenSettings={() => navigate('#/settings')} />
+            <div className="usage" role="img" aria-label={`Most used chords: ${usage.map((u) => u.n).join(', ')}`}>
+              {usage.map((u) => <div className="usage-col" key={u.n}><div className={`usage-bar ${u.n === curName ? 'on' : ''}`} style={{ height: `${Math.max(8, u.h * 80)}%` }} /><span className="usage-name">{u.n}</span></div>)}
+            </div>
+            <p className="note" style={{ margin: 0 }}>Recorded {Math.abs(a.tuningCents) < 4 ? 'at concert pitch' : `${Math.abs(a.tuningCents)} cents ${a.tuningCents > 0 ? 'above' : 'below'} concert pitch`}.</p>
+          </Pane>
+          <Pane title="Practice coach" open={false}>
+            <Coach song={song} transpose={transpose} onOpenSettings={() => navigate('#/settings')} />
+          </Pane>
+        </aside>
       </div>
 
-      <Transport
-        engine={engine}
-        duration={a.duration}
-        onLoopSection={loopSection}
-        loopLabel={loopLabel}
-        transpose={transpose}
-        setTranspose={setTranspose}
-        keyText={keyLabel(a.key, transpose)}
-      />
+      <Transport engine={engine} duration={a.duration} chord={curName ?? ''} onLoop={loopSection} loopLabel={loopLabel} zoom={zoom} setZoom={setZoom} />
     </>
   );
 }
 
-function JobChip({ label, job, done }: { label: string; job: ReturnType<typeof useJobs>['notes']; done: boolean }) {
-  if (done && job.state !== 'running' && job.state !== 'queued') return <span className="chip"><Icon name="check" size={13} /> {label}</span>;
-  if (job.state === 'running' || job.state === 'queued')
-    return <span className="chip lime" role="status">{label} · {job.progress != null ? `${Math.round(job.progress * 100)}%` : job.state === 'queued' ? 'waiting' : 'working'}</span>;
-  if (job.state === 'error') return <span className="chip warn" title={job.error}>{label} failed</span>;
+function JobChip({ label, job }: { label: string; job: ReturnType<typeof useJobs>['notes'] }) {
+  if (job.state === 'running' || job.state === 'queued') return <span className="chip hide-sm" role="status">{label} {job.progress != null && job.state === 'running' ? `${Math.round(job.progress * 100)}%` : '…'}</span>;
+  if (job.state === 'error') return <span className="chip warn hide-sm" title={job.error}>{label} failed</span>;
   return null;
 }

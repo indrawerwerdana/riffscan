@@ -1,7 +1,9 @@
 // Playback engine: original mix or separated stems (mute / solo / volume per stem),
-// speed with pitch preserved, A–B loop, vocal reduction for the mix, metronome.
+// speed with pitch preserved, live pitch shift, A–B loop, vocal reduction for the mix, metronome.
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { PITCH_LATENCY, semitonesToRatio } from '../dsp/pitchshift';
 import type { StemName } from '../types';
+import pitchWorklet from './pitch.worklet.ts?worker&url';
 
 export interface Track {
   name: string;
@@ -28,6 +30,15 @@ export class AudioEngine {
   private master?: GainNode;
   private normal?: GainNode;
   private karaoke?: GainNode;
+  // Everything with a pitch goes through `tonal`; the drum stem has its own bus so it is never shifted.
+  private tonal?: GainNode;
+  private drums?: GainNode;
+  private dry?: GainNode;
+  private wet?: GainNode;
+  private drumDelay?: DelayNode;
+  private shifter?: AudioWorkletNode;
+  private shifting = false;
+  private clock: number[] = [];
   private listeners = new Set<() => void>();
   private raf = 0;
   private lastT = 0;
@@ -41,9 +52,13 @@ export class AudioEngine {
   metronome = false;
   vocalsReduced = false;
   volume = 0.9;
+  /** Semitones added to the sound. */
+  pitch = 0;
+  pitchFailed = false;
   time = 0;
   playing = false;
   duration = 0;
+  onEnded?: () => void;
 
   constructor(blob: Blob) {
     this.mix = makeTrack('mix', blob);
@@ -62,7 +77,10 @@ export class AudioEngine {
     };
     t.el.addEventListener('play', sync);
     t.el.addEventListener('pause', sync);
-    t.el.addEventListener('ended', sync);
+    t.el.addEventListener('ended', () => {
+      sync();
+      if (t.el === this.leader) this.onEnded?.();
+    });
   }
 
   get leader(): HTMLAudioElement {
@@ -80,12 +98,20 @@ export class AudioEngine {
     this.master = ctx.createGain();
     this.master.gain.value = this.volume;
     this.master.connect(ctx.destination);
+    this.tonal = ctx.createGain();
+    this.drums = ctx.createGain();
+    this.dry = ctx.createGain();
+    this.wet = ctx.createGain();
+    this.wet.gain.value = 0;
+    this.tonal.connect(this.dry).connect(this.master);
+    this.drums.connect(this.dry);
+    this.wet.connect(this.master);
     // Mix: normal path + karaoke path (L − R removes centred vocals; low end added back).
     const src = ctx.createMediaElementSource(this.mix.el);
     this.mix.el.volume = 1;
     this.mix.src = src;
     this.normal = ctx.createGain();
-    src.connect(this.normal).connect(this.master);
+    src.connect(this.normal).connect(this.tonal);
     this.karaoke = ctx.createGain();
     this.karaoke.gain.value = 0;
     const split = ctx.createChannelSplitter(2);
@@ -102,9 +128,73 @@ export class AudioEngine {
     lowGain.gain.value = 0.9;
     src.connect(low).connect(lowGain).connect(this.karaoke);
     side.connect(this.karaoke);
-    this.karaoke.connect(this.master);
+    this.karaoke.connect(this.tonal);
     this.applyVocals();
     if (this.stems) this.stems.forEach((t) => this.connectStem(t));
+    if (this.pitch) this.applyPitch();
+  }
+
+  /** Shared audio clock; created on first use (needs a click on most browsers). */
+  get context(): AudioContext {
+    this.graph();
+    return this.ctx!;
+  }
+
+  /** Move the sound up or down without changing its speed. Works for the mix and for stems. */
+  setPitch(semitones: number) {
+    if (semitones === this.pitch) return;
+    this.pitch = semitones;
+    if (this.ctx) this.applyPitch();
+    this.emit();
+  }
+
+  private async applyPitch() {
+    const ctx = this.ctx!;
+    if (this.pitch && !this.shifter && !this.pitchFailed) {
+      try {
+        await ctx.audioWorklet.addModule(pitchWorklet);
+        if (this.shifter || this.ctx?.state === 'closed') return;
+        this.shifter = new AudioWorkletNode(ctx, 'riffscan-pitch', { outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' });
+        this.shifter.connect(this.wet!);
+        this.drumDelay = ctx.createDelay(1);
+        this.drumDelay.delayTime.value = PITCH_LATENCY / ctx.sampleRate;
+        this.drumDelay.connect(this.wet!);
+      } catch {
+        this.pitchFailed = true;
+        this.emit();
+        return;
+      }
+    }
+    if (!this.shifter) return;
+    const on = this.pitch !== 0;
+    if (on !== this.shifting) {
+      this.shifting = on;
+      if (on) {
+        this.tonal!.connect(this.shifter);
+        this.drums!.connect(this.drumDelay!);
+      } else {
+        this.tonal!.disconnect(this.shifter);
+        this.drums!.disconnect(this.drumDelay!);
+      }
+      const t = ctx.currentTime;
+      this.dry!.gain.setTargetAtTime(on ? 0 : 1, t, 0.01);
+      this.wet!.gain.setTargetAtTime(on ? 1 : 0, t, 0.01);
+      this.shifter.port.postMessage({ ratio: semitonesToRatio(this.pitch), reset: on });
+    } else this.shifter.port.postMessage({ ratio: semitonesToRatio(this.pitch) });
+    this.emit();
+  }
+
+  /** Seconds between the player's position and what leaves the graph. */
+  private get delay() {
+    return this.shifting && this.ctx ? PITCH_LATENCY / this.ctx.sampleRate : 0;
+  }
+
+  /** Song position that reaches the listener's ears at an audio-clock time. */
+  heardAt(clock: number): number {
+    if (!this.clock.length || !this.ctx) return this.time;
+    const mid = [...this.clock].sort((a, b) => a - b)[this.clock.length >> 1];
+    const out = this.ctx.outputLatency || this.ctx.baseLatency || 0;
+    return mid + (clock - this.delay - out) * this.rateValue;
   }
 
   private connectStem(t: Track) {
@@ -112,7 +202,7 @@ export class AudioEngine {
     t.src = this.ctx.createMediaElementSource(t.el);
     t.el.volume = 1;
     t.gain = this.ctx.createGain();
-    t.src.connect(t.gain).connect(this.master);
+    t.src.connect(t.gain).connect(t.name === 'drums' ? this.drums! : this.tonal!);
     this.applyStemGains();
   }
 
@@ -183,6 +273,7 @@ export class AudioEngine {
     if (this.ctx?.state === 'suspended') await this.ctx.resume();
     const at = this.leader.currentTime;
     for (const tr of this.active) if (Math.abs(tr.el.currentTime - at) > 0.02) tr.el.currentTime = at;
+    this.clock = [];
     await Promise.all(this.active.map((tr) => tr.el.play()));
   }
   pause() {
@@ -198,10 +289,12 @@ export class AudioEngine {
     for (const tr of this.active) tr.el.currentTime = to;
     this.time = to;
     this.lastT = to;
+    this.clock = [];
     this.emit();
   }
   setRate(r: number) {
     this.rateValue = r;
+    this.clock = [];
     for (const tr of [this.mix, ...(this.stems ?? [])]) tr.el.playbackRate = r;
     this.emit();
   }
@@ -234,13 +327,43 @@ export class AudioEngine {
     this.emit();
   }
 
-  private click(accent: boolean) {
+  /** Click `bars` bars at the song's tempo. Resolves true when it is time to play, false if stopped. */
+  countIn(bars: number, onBeat?: (n: number) => void): { done: Promise<boolean>; cancel: () => void } {
+    const ctx = this.context;
+    ctx.resume().catch(() => {});
+    const gaps = this.beats.slice(1).map((b, i) => b - this.beats[i]).sort((a, b) => a - b);
+    const beat = (gaps[gaps.length >> 1] || 0.5) / this.rateValue;
+    const n = bars * 4;
+    const t0 = ctx.currentTime + 0.1;
+    let i = 0;
+    let finish: (ok: boolean) => void = () => {};
+    const done = new Promise<boolean>((r) => (finish = r));
+    const iv = setInterval(() => {
+      while (i < n && ctx.currentTime >= t0 + i * beat - 0.06) {
+        this.click(i % 4 === 0, t0 + i * beat);
+        onBeat?.(i++);
+      }
+      if (i >= n && ctx.currentTime >= t0 + n * beat - 0.03) {
+        clearInterval(iv);
+        finish(true);
+      }
+    }, 15);
+    return {
+      done,
+      cancel: () => {
+        clearInterval(iv);
+        finish(false);
+      },
+    };
+  }
+
+  click(accent: boolean, at?: number) {
     if (!this.ctx) return;
     const ctx = this.ctx;
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.frequency.value = accent ? 1760 : 1175;
-    const t = ctx.currentTime;
+    const t = Math.max(ctx.currentTime, at ?? ctx.currentTime + this.delay);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.5, t + 0.002);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
@@ -274,7 +397,12 @@ export class AudioEngine {
         }
       }
       this.lastT = lead.currentTime;
-      this.time = lead.currentTime;
+      if (!lead.paused && this.ctx) {
+        this.clock.push(lead.currentTime - this.ctx.currentTime * this.rateValue);
+        if (this.clock.length > 40) this.clock.shift();
+      }
+      // Show what is being heard, not what the player has already handed over.
+      this.time = Math.max(this.loop?.start ?? 0, lead.currentTime - (lead.paused ? 0 : this.delay * this.rateValue));
       this.emit();
       if (!lead.paused) this.raf = requestAnimationFrame(tick);
     };

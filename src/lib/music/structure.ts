@@ -65,13 +65,13 @@ export function chordGrid(a: Analysis, bars: Bar[]): ChordSeg[][] {
 }
 
 // ---------- Tabs ----------
-export const GUITAR_TUNING = [40, 45, 50, 55, 59, 64];
-export const BASS_TUNING = [28, 33, 38, 43];
-
 export interface TabNote {
   step: number; // 0..15 within the bar
   string: number; // 0 = lowest string
   fret: number;
+  t: number; // exact start, seconds
+  d: number; // duration, seconds
+  p: number; // midi pitch
 }
 
 /**
@@ -108,7 +108,7 @@ export function buildTab(notes: NoteEvent[], bars: Bar[], tuning: number[], rang
         const cost = (f === 0 ? 0.3 : Math.abs(f - hand)) + f * 0.35;
         if (cost < bestCost) {
           bestCost = cost;
-          best = { step, string: s, fret: f };
+          best = { step, string: s, fret: f, t: n.t, d: n.d, p: n.p };
         }
       }
       if (best) {
@@ -128,7 +128,7 @@ export function buildTab(notes: NoteEvent[], bars: Bar[], tuning: number[], rang
 
 export function bassLine(notes: NoteEvent[]): NoteEvent[] {
   // Keep the lowest note of each onset group (bass is usually the lowest voice).
-  const low = notes.filter((n) => n.p >= 28 && n.p <= 55);
+  const low = notes.filter((n) => n.p >= 26 && n.p <= 55);
   const out: NoteEvent[] = [];
   for (const n of low) {
     const prev = out[out.length - 1];

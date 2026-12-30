@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 export interface Settings {
+  theme: 'dark' | 'light' | 'auto'; // auto follows the device
   groqKey: string;
   lyricsEngine: 'auto' | 'groq' | 'browser' | 'off';
   language: string; // 'auto' or ISO code
@@ -12,20 +13,25 @@ export interface Settings {
   simpleChords: boolean;
   autoStems: boolean;
   stemModelUrl: string;
+  activeSetlist: string;
+  micDelayMs: number | null; // measured round trip for play-along; null = estimate
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  theme: 'dark',
   groqKey: '',
   lyricsEngine: 'auto',
   language: 'auto',
   browserWhisperModel: 'onnx-community/whisper-base_timestamped',
   groqWhisperModel: 'whisper-large-v3-turbo',
-  groqChatModel: 'llama-3.3-70b-versatile',
+  groqChatModel: 'openai/gpt-oss-120b',
   autoNotes: true,
   a4: 440,
   simpleChords: false,
   autoStems: false,
   stemModelUrl: 'models/htdemucs.onnx',
+  activeSetlist: '',
+  micDelayMs: null,
 };
 
 const KEY = 'riffscan.settings.v1';
@@ -35,7 +41,12 @@ const listeners = new Set<() => void>();
 function load(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    if (raw) {
+      const s: Settings = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      // Groq switched these models off in 2026.
+      if (/^(llama-3\.|groq\/compound)/.test(s.groqChatModel)) s.groqChatModel = DEFAULT_SETTINGS.groqChatModel;
+      return s;
+    }
   } catch {
     /* storage unavailable */
   }

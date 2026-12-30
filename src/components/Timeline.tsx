@@ -91,14 +91,14 @@ export function Timeline({ a, engine, chordIdx, sectionIdx, transpose, flats }: 
         <svg className="wave" viewBox="0 0 1000 96" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <pattern id="hatchP" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <rect width="7" height="7" fill="#c9d0c4" />
-              <line x1="0" y1="0" x2="0" y2="7" stroke="#151815" strokeOpacity=".35" strokeWidth="2" />
+              <rect width="7" height="7" fill="#b7c5a1" />
+              <line x1="0" y1="0" x2="0" y2="7" stroke="#11140e" strokeOpacity=".35" strokeWidth="2" />
             </pattern>
             <clipPath id="played">
               <rect x="0" y="0" width={(t / D) * 1000} height="96" />
             </clipPath>
           </defs>
-          <path d={path} fill="#d3d9cf" />
+          <path d={path} fill="#c6d3b2" />
           <path d={path} fill="url(#hatchP)" clipPath="url(#played)" />
         </svg>
         {loop && <div className="loop-region" style={{ left: pct(loop.start), width: pct(loop.end - loop.start), top: 16 }} />}

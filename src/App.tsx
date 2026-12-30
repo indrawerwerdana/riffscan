@@ -1,41 +1,49 @@
-import { BrandMark, Icon } from './components/Icon';
+import { lazy, Suspense } from 'react';
+import { Rail, TabBar, type Section } from './components/Sidebar';
 import { Home } from './pages/Home';
-import { Library } from './pages/Library';
 import { Player } from './pages/Player';
+import { Practice, PracticePicker } from './pages/Practice';
 import { SettingsPage } from './pages/Settings';
+import { Songbook } from './pages/Songbook';
+import { Stage } from './pages/Stage';
 import { Tuner } from './pages/Tuner';
+import { useApplyTheme } from './lib/theme';
 import { useRoute } from './router';
-import { useSettings } from './lib/store/settings';
+
+const Pedals = lazy(() => import('./pages/Pedals').then((m) => ({ default: m.Pedals })));
+const Gear = lazy(() => import('./pages/Gear').then((m) => ({ default: m.Gear })));
 
 export const APP_NAME = 'Riffscan';
+const SECTIONS: Record<string, Section> = { song: 'song', library: 'songbook', practice: 'practice', pedals: 'pedals', gear: 'gear', tuner: 'tuner', settings: 'settings' };
 
 export function App() {
   const route = useRoute();
-  const settings = useSettings();
-  const songMatch = /^#\/song\/([\w-]+)/.exec(route);
-  const section = songMatch ? 'library' : route.startsWith('#/library') ? 'library' : route.startsWith('#/tuner') ? 'tuner' : route.startsWith('#/settings') ? 'settings' : 'scan';
+  useApplyTheme();
+  const [, page = '', id = ''] = /^#\/(\w*)\/?([\w-]*)/.exec(route) ?? [];
+  if (page === 'stage') return <Stage />; // the only screen without navigation: it is for the gig
 
+  const section = SECTIONS[page] ?? 'scan';
+  const song = page === 'song' && !!id;
   return (
-    <div className="shell">
-      <header className="topbar">
-        <a className="brand" href="#/">
-          <BrandMark />
-          {APP_NAME}
-        </a>
-        <nav className="nav" aria-label="Main">
-          <a className="pill" href="#/" aria-current={section === 'scan' ? 'page' : undefined}><Icon name="spark" size={16} /> Scan</a>
-          <a className="pill" href="#/library" aria-current={section === 'library' ? 'page' : undefined}><Icon name="library" size={16} /> Library</a>
-          <a className="pill" href="#/tuner" aria-current={section === 'tuner' ? 'page' : undefined}><Icon name="tuner" size={16} /> Tuner</a>
-        </nav>
-        <span className="spacer" />
-        <span className="chip" title={settings.groqKey ? 'Groq connected' : 'Running fully in your browser'}>
-          <span className="dot" style={{ color: settings.groqKey ? '#7a9a1a' : '#9aa196' }} /> {settings.groqKey ? 'Groq connected' : 'On-device AI'}
-        </span>
-        <a className="icon-btn" href="#/settings" aria-label="Settings" aria-current={section === 'settings' ? 'page' : undefined}><Icon name="settings" /></a>
-      </header>
-      <main>
-        {songMatch ? <Player key={songMatch[1]} id={songMatch[1]} /> : section === 'library' ? <Library /> : section === 'tuner' ? <Tuner /> : section === 'settings' ? <SettingsPage /> : <Home />}
-      </main>
+    <div className={`app ${song ? 'has-transport' : ''}`}>
+      <Rail name={APP_NAME} section={section} />
+      {song ? (
+        <main className="studio"><Player key={id} id={id} /></main>
+      ) : (
+        <main className="page">
+          <Suspense fallback={<div className="empty">Loading…</div>}>
+            {page === 'practice' && id ? <Practice key={id} id={id} />
+              : section === 'songbook' ? <Songbook />
+              : section === 'practice' ? <PracticePicker />
+              : section === 'pedals' ? <Pedals />
+              : section === 'gear' ? <Gear />
+              : section === 'tuner' ? <Tuner />
+              : section === 'settings' ? <SettingsPage />
+              : <Home />}
+          </Suspense>
+        </main>
+      )}
+      <TabBar section={section} />
     </div>
   );
 }
